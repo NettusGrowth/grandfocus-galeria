@@ -461,7 +461,8 @@ function main() {
   const { patchSelectionAdminDownload } = require('./patch-selection-admin-download.cjs');
   const { patchSelectionBulkDownload } = require('./patch-selection-bulk-download.cjs');
   const { patchAlbumDownload } = require('./patch-album-download.cjs');
-  const html = patchAlbumDownload(patchSelectionBulkDownload(patchSelectionAdminDownload(patchStableGalleryScroll(patchIndex(fs.readFileSync(sourceIndex, 'utf8'))))));
+  const { patchAlbumDirect } = require('./patch-album-direct.cjs');
+  const html = patchAlbumDirect(patchAlbumDownload(patchSelectionBulkDownload(patchSelectionAdminDownload(patchStableGalleryScroll(patchIndex(fs.readFileSync(sourceIndex, 'utf8')))))));
   fs.writeFileSync(path.join(dist, 'index.html'), html);
   const assets = path.join(root, 'assets');
   if (fs.existsSync(assets)) copyTree(assets, path.join(dist, 'assets'));
