@@ -4,7 +4,6 @@ const preview=location.hostname!=='galeria.grandfocus.com.br'||new URLSearchPara
 const $=id=>document.getElementById(id),form=$('uftm-form');let submitting=false,token=null;
 function get(){return {...Object.fromEntries(new FormData(form)),responsavel:$('responsibility').checked,aceite:$('accept').checked,company_website:$('website').value}}
 function update(){const p=get(),pkg=Object.hasOwn(packages,p.pacote)?packages[p.pacote]:null;
- $('coreos').hidden=!pkg?.stage;$('coreografias').disabled=!pkg?.stage;
  $('sum-name').textContent=p.bailarino?.trim()||'Informe acima';
  $('sum-package').textContent=pkg?.name||'Escolha acima';
  $('package-total').textContent=$('sum-total').textContent=pkg?money(pkg.cents):'—';
