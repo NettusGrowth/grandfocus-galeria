@@ -13,4 +13,9 @@ const html=fs.readFileSync('contratar/festival-de-danca-uftm-2026/index.html','u
 for(const s of ['gf-jardim-edition gf-uftm-edition','gf-header','gf-card gf-brief gf-pricing','gf-price-card gf-price-featured','Conheça os pacotes fotográficos','Pacote Palco · R$ 49,00','Pacote Miniensaio · R$ 79,00','Pacote Completo · R$ 99,00','Quem será fotografado?','Escolha seu pacote fotográfico','Quem está contratando?','Confira sua solicitação','id="package-total"','id="sum-total"','18h às 20h','R$ 49,00','R$ 79,00','R$ 99,00'])assert.ok(html.includes(s),s);
 assert.ok(!/gf-slots|gf-date-tabs|data-day=|data-period=|Fada Açucarada|Já paguei|já realizou o pagamento|name="para"|Apresentações às 20h/i.test(html));
 assert.ok(css.includes('Jardim Encantado 2026'));assert.ok(!/name="coreografias"|id="coreos"|id="coreografias"|gf-uftm-quick-options|gf-uftm-hero-instruction|Escolha como deseja guardar sua participação/.test(html));assert.ok(!/coreografias|\.stage/.test(fs.readFileSync('contratar/festival-de-danca-uftm-2026/core.mjs','utf8')));
-console.log('UFTM: labels de pacotes, abertura limpa, sem campos de coreografias OK');
+const sql=fs.readFileSync('supabase/sql/107_uftm_formulario_manual.sql','utf8');
+const edge=fs.readFileSync('supabase/functions/contratacao-publica/index.ts','utf8');
+assert.ok(sql.includes("(c,'completa','Pacote Completo'"));assert.ok(sql.includes("(c,'palco','Pacote Palco'"));assert.ok(sql.includes("(c,'miniensaio','Pacote Miniensaio'"));
+assert.ok(!/coreos|col_2026120802|p_dados->>'coreografias'|Coreografias:/.test(sql));
+assert.ok(!edge.includes("coreografias:body.coreografias"));
+console.log('UFTM: pacotes, precos, zero coreografias coletadas, layout e backend alinhados OK');

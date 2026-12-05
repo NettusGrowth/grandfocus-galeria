@@ -255,7 +255,7 @@ async function actionUftmInscrever(req:Request,admin:any,body:any,slug:string){
   if(error||!data)return jsonResponse(req,{error:'Não foi possível validar a solicitação.'},503)
   if(data.permitido!==true)return jsonResponse(req,{error:'Muitas tentativas. Fale com a Grand Focus.'},429)
  }
- const {data,error}=await admin.rpc('gf_uftm_solicitar',{p_slug:slug,p_dados:{nome:body.nome,bailarino:body.bailarino,whatsapp:phone,grupo:body.grupo,pacote:body.pacote,coreografias:body.coreografias,preferencia:body.preferencia,responsavel:true,aceite:true},p_idempotencia:token})
+ const {data,error}=await admin.rpc('gf_uftm_solicitar',{p_slug:slug,p_dados:{nome:body.nome,bailarino:body.bailarino,whatsapp:phone,grupo:body.grupo,pacote:body.pacote,preferencia:body.preferencia,responsavel:true,aceite:true},p_idempotencia:token})
  if(error)return jsonResponse(req,{error:error.code==='P0001'?error.message:'Não foi possível registrar. Tente novamente.'},409)
  return jsonResponse(req,data||{ok:false})
 }
