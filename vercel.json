@@ -39,6 +39,14 @@
       "destination": "/contratar/fada-natal/index.html"
     },
     {
+      "source": "/contratar/festival-de-danca-uftm-2026",
+      "destination": "/contratar/festival-de-danca-uftm-2026/index.html"
+    },
+    {
+      "source": "/contratar/festival-de-danca-uftm-2026/",
+      "destination": "/contratar/festival-de-danca-uftm-2026/index.html"
+    },
+    {
       "source": "/contratar/:slug",
       "destination": "/contratar/entre-estacoes/index.html"
     },
