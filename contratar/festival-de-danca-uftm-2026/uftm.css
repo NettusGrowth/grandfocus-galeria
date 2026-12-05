@@ -374,3 +374,15 @@ html,body{max-width:100%;overflow-x:clip}
 .gf-uftm-edition .gf-uptm-options .gf-choice{align-items:flex-start}
 .gf-uftm-edition .gf-uptm-gap{margin-top:16px}
 @media(max-width:760px){.gf-uftm-edition .gf-uptm-prices{grid-template-columns:repeat(2,minmax(0,1fr))}.gf-uftm-edition .gf-uptm-prices .gf-price-featured{grid-column:1/-1}}
+
+/* Abertura UFTM: texto claro e opções rápidas, mantendo componentes do Jardim Encantado. */
+.gf-uftm-edition .gf-hero h1{font-size:clamp(31px,4.2vw,48px);line-height:1.12;max-width:760px}
+.gf-uftm-edition .gf-uftm-hero-instruction{font-weight:650;color:#4b0416!important;margin:8px 0 14px!important}
+.gf-uftm-edition .gf-uftm-quick-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 21px}
+.gf-uftm-edition .gf-uftm-quick-options>div{min-width:0;background:#fffdf9;border:1px solid #e8d7d7;border-radius:12px;padding:14px 13px;display:flex;flex-direction:column;gap:6px}
+.gf-uftm-edition .gf-uftm-quick-options strong{font:750 16px/1.3 Jost,system-ui,sans-serif;color:#4b0416}
+.gf-uftm-edition .gf-uftm-quick-options span{font-size:13px;line-height:1.55;color:#59454d}
+.gf-uftm-edition .gf-hero-facts{margin-top:9px}
+.gf-uftm-edition .gf-hero-facts span{white-space:normal}
+.gf-uftm-edition .gf-hero-signature{margin-top:19px!important}
+@media(max-width:580px){.gf-uftm-edition .gf-hero h1{font-size:clamp(29px,7.8vw,38px)}.gf-uftm-edition .gf-uftm-quick-options{grid-template-columns:1fr;gap:7px}.gf-uftm-edition .gf-uftm-quick-options>div{padding:10px 12px;gap:2px}.gf-uftm-edition .gf-uftm-quick-options strong{font-size:15px}.gf-uftm-edition .gf-uftm-quick-options span{font-size:13px}.gf-uftm-edition .gf-garden-badge{font-size:10px}}
