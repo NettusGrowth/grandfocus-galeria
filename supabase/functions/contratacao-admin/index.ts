@@ -336,6 +336,12 @@ async function actionSalvar(req: Request, admin: any, userId: string, body: any,
 }
 
 async function actionPublicar(req: Request, admin: any, userId: string, slug: string) {
+  if(slug==='festival-de-danca-uftm-2026'){
+    const {data,error}=await admin.rpc('gf_uftm_admin_publicar',{p_slug:slug,p_usuario:userId})
+    if(error)return jsonResponse(req,{error:error.message||'Revise a campanha.'},409)
+    const evento=await getCampaign(admin,slug)
+    return jsonResponse(req,{ok:true,resultado:data,evento})
+  }
   if(slug==='gente-que-danca-2026'){
     const {data,error}=await admin.rpc('gf_gente_admin_publicar',{
       p_slug:slug,p_usuario:userId

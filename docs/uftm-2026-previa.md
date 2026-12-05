@@ -1,0 +1,3 @@
+# UFTM 2026 — revisão antes de publicar
+
+Prévia do formulário: envio simulado fora do domínio oficial. Não aplicar SQL, publicar Edge Functions, mesclar ou liberar campanha sem aprovação. A migration 107 prepara campanha em rascunho, três pacotes e colunas da planilha central, sem horários. A ação pública exige status publicado, usa preço no servidor, limites de tentativas e idempotência; a confirmação de pagamento permanece manual. A publicação administrativa é específica para o slug, sem checkout. Validar SQL e Edge Functions em ambiente de teste antes da liberação; conferir termos, fotos autorizadas e fluxo administrativo. A campanha exige vínculo com a instituição porque o modelo atual exige escola_id. Não foram inseridos registros reais.

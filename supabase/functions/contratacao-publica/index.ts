@@ -64,6 +64,10 @@ Deno.serve(async (req: Request) => {
         return await actionGenteHorarios(req, admin, body, campaignSlug)
       case 'gente_inscrever':
         return await actionGenteInscrever(req, admin, body, campaignSlug)
+      case 'uftm_status':
+        return await actionUftmStatus(req, admin, campaignSlug)
+      case 'uftm_inscrever':
+        return await actionUftmInscrever(req, admin, body, campaignSlug)
       case 'dados':
         return await actionDados(req, admin, campaignSlug)
       case 'contratar':
@@ -231,6 +235,28 @@ async function actionNatalInscrever(req:Request,admin:any,body:any,slug:string){
   console.error('contratacao-publica[natal_inscrever]: solicitação recusada',error.message)
   return jsonResponse(req,{error:error.message||'Não foi possível solicitar o horário.'},409)
  }
+ return jsonResponse(req,data||{ok:false})
+}
+
+async function actionUftmStatus(req:Request,admin:any,slug:string){
+ if(slug!=='festival-de-danca-uftm-2026')return jsonResponse(req,{error:'Campanha não encontrada.'},404)
+ const {data,error}=await admin.from('gf_contratacao_eventos').select('status,oculto_em').eq('slug',slug).maybeSingle()
+ if(error)return jsonResponse(req,{error:'Não foi possível consultar disponibilidade.'},503)
+ return jsonResponse(req,{disponivel:data?.status==='publicado'&&!data.oculto_em})
+}
+async function actionUftmInscrever(req:Request,admin:any,body:any,slug:string){
+ if(slug!=='festival-de-danca-uftm-2026')return jsonResponse(req,{error:'Campanha não encontrada.'},404)
+ const token=String(body?.idempotencia||''),rawPhone=String(body?.whatsapp||'').replace(/\D/g,'')
+ const phone=rawPhone.startsWith('55')&&rawPhone.length>11?rawPhone.slice(2):rawPhone
+ if(!NATAL_UUID.test(token)||!(/^[1-9]{2}\d{8,9}$/).test(phone)||body?.aceite!==true||body?.responsavel!==true||String(body?.company_website||'').trim()||JSON.stringify(body).length>12000)return jsonResponse(req,{error:'Confira os campos obrigatórios.'},400)
+ const ip=(req.headers.get('cf-connecting-ip')||req.headers.get('x-real-ip')||req.headers.get('x-forwarded-for')?.split(',')[0]||'').trim()
+ for(const limit of [{hash:await sha256Hex('uftm:phone:'+phone),max:8,window:3600},...(ip?[{hash:await sha256Hex('uftm:ip:'+ip),max:25,window:900}]:[])]){
+  const {data,error}=await admin.rpc('gf_contratacao_registrar_tentativa',{p_chave_hash:limit.hash,p_limite:limit.max,p_janela_segundos:limit.window})
+  if(error||!data)return jsonResponse(req,{error:'Não foi possível validar a solicitação.'},503)
+  if(data.permitido!==true)return jsonResponse(req,{error:'Muitas tentativas. Fale com a Grand Focus.'},429)
+ }
+ const {data,error}=await admin.rpc('gf_uftm_solicitar',{p_slug:slug,p_dados:{nome:body.nome,bailarino:body.bailarino,whatsapp:phone,grupo:body.grupo,pacote:body.pacote,preferencia:body.preferencia,responsavel:true,aceite:true},p_idempotencia:token})
+ if(error)return jsonResponse(req,{error:error.code==='P0001'?error.message:'Não foi possível registrar. Tente novamente.'},409)
  return jsonResponse(req,data||{ok:false})
 }
 
