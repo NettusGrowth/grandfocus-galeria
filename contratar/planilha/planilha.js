@@ -2,8 +2,16 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2'
 const BASE='https://selnsjtumkxjrtnqofqx.supabase.co'
 const KEY='sb_publishable_a_yXSwHeOJNSw39UZsh4GQ_7SepV9i0'
 const client=createClient(BASE,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})
-const slug=new URLSearchParams(location.search).get('campanha')||'entre-estacoes'
+const slug=(new URLSearchParams(location.search).get('campanha')||'entre-estacoes').replace(/\/+$/,'')
 const $=id=>document.getElementById(id)
+const uftmWithoutSchedule=slug==='festival-de-danca-uftm-2026'
+const showBaseColumn=i=>!uftmWithoutSchedule||i<4||i>6
+if(uftmWithoutSchedule){
+ $('schedule-guide').hidden=true
+ $('schedule-guide').style.display='none'
+ $('sheet-help').textContent='Clique em Editar para corrigir nomes, contatos, anotações e cores. Remover arquiva respostas sem pagamento, sem excluí-las definitivamente. Para ajustar Valor previsto, o Super Admin deve informar uma justificativa; para corrigir um pagamento, use Conferir / corrigir. As alterações ficam registradas no histórico.'
+ $('edit-help').textContent='Você pode corrigir o cadastro e as anotações. Valores e pagamentos nunca são modificados por esta edição.'
+}
 $('finance-link').href='/contratar/admin/financeiro/'
 const financeBroadcast=typeof BroadcastChannel==='function'?
  new BroadcastChannel('gf-contratacao-sync'):null
@@ -146,7 +154,7 @@ function renderHead(){
   'Dia do ensaio','Horário do ensaio','Situação da reserva',
   'Experiência','Valor previsto','Recebido','Situação do pagamento',
   'Preferência','Contato','Anotações']
- for(const name of names)head.append(el('th',name))
+ for(const [i,name] of names.entries())if(showBaseColumn(i))head.append(el('th',name))
  for(const col of data.columns){
   const th=el('th',col.titulo,'column-'+col.cor)
   th.title='Coluna personalizada: '+col.titulo
@@ -158,7 +166,7 @@ function renderRows(){
  const root=$('rows');root.replaceChildren()
  if(!data.visible.length){
   const row=el('tr');const td=el('td','Nenhum registro corresponde aos filtros. Confira a aba “Removidos”.')
-  td.colSpan=15+data.columns.length;row.append(td);root.append(row);return
+  td.colSpan=(uftmWithoutSchedule?12:15)+data.columns.length;row.append(td);root.append(row);return
  }
  const fragment=document.createDocumentFragment()
  for(const r of data.visible){
@@ -173,6 +181,7 @@ function renderRows(){
     r.preferred,r.contacted?'Contatado':'Ainda não',null
   ]
   for(let i=0;i<base.length;i++){
+   if(!showBaseColumn(i))continue
    const td=el('td')
    if(i===2&&wa(r.whatsapp)){
     const a=el('a',base[i]);a.href=wa(r.whatsapp);a.target='_blank';a.rel='noopener noreferrer';td.append(a)
@@ -258,7 +267,8 @@ async function refresh(){
   const payload=await request('central_listar')
   $('campaign-name').textContent=payload.campanha?.nome||slug
   data.columns=Array.isArray(payload.campanha?.planilha_colunas)?
-   payload.campanha.planilha_colunas.filter(c=>c&&/^col_[a-f0-9]{8,32}$/.test(c.id)&&palette.includes(c.cor)): []
+   payload.campanha.planilha_colunas.filter(c=>c&&/^col_[a-f0-9]{8,32}$/.test(c.id)&&palette.includes(c.cor)&&
+    !(uftmWithoutSchedule&&c.id==='col_2026120804')): []
   data.role=payload.perfil_role==='super_admin'?'super_admin':'admin'
   const rows=normalize(payload)
   const scheduleDays=[...new Set((payload.horarios||[]).map(slot=>String(slot.dia||'').slice(0,10))
@@ -268,7 +278,7 @@ async function refresh(){
   dateFilter.replaceChildren(new Option('Todos os dias',''))
   for(const day of scheduleDays)dateFilter.add(new Option(ptDay(day),day))
   dateFilter.value=scheduleDays.includes(chosenDay)?chosenDay:''
-  const hasSchedule=scheduleDays.length>0||rows.some(r=>r.slot)
+  const hasSchedule=!uftmWithoutSchedule&&(scheduleDays.length>0||rows.some(r=>r.slot))
   $('schedule-date-field').hidden=!hasSchedule
   $('sort-order-field').hidden=!hasSchedule
   let recent=0
@@ -396,7 +406,7 @@ function editScheduleDateOptions(){
 }
 function loadEditSchedule(r){
  data.editSchedule=null
- const allowed=!!r.slot&&['solicitado','confirmado'].includes(r.scheduleStatus)&&
+ const allowed=!uftmWithoutSchedule&&!!r.slot&&['solicitado','confirmado'].includes(r.scheduleStatus)&&
   ['gente-que-danca-2026','natal-fada-acucarada-2026'].includes(slug)
  const section=$('edit-schedule')
  section.hidden=!allowed
@@ -674,14 +684,17 @@ $('export').onclick=()=>{
   'Dia do ensaio','Horário do ensaio','Situação da reserva',
   'Experiência','Valor (R$)','Recebido (R$)','Situação do pagamento',
   'Preferência','Contatado','Anotações',...data.columns.map(c=>c.titulo)]
- const rows=[headers]
- for(const r of data.visible)rows.push([
+ const rows=[headers.filter((_,i)=>showBaseColumn(i))]
+ for(const r of data.visible){
+  const csvRow=[
   date(r.when),r.name,r.whatsapp,r.dancer,r.scheduleDay,r.scheduleTime,
   scheduleStatuses[r.scheduleStatus]||(r.slot?'A conferir':'—'),
   r.package,(r.value/100).toFixed(2).replace('.',','),
   (r.paidAmount/100).toFixed(2).replace('.',','),displayedStatus(r),
   r.preferred,r.contacted?'Sim':'Não',r.note,...data.columns.map(c=>r.extras?.[c.id]||'')
- ])
+  ]
+  rows.push(csvRow.filter((_,i)=>showBaseColumn(i)))
+ }
  const csv='\uFEFF'+rows.map(row=>row.map(escCSV).join(';')).join('\r\n')
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
  const a=document.createElement('a');a.href=url;a.download='Grand_Focus_'+slug+'_respostas.csv'

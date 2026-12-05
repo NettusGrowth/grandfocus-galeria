@@ -2,8 +2,8 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Planilha de respostas | Grand Focus</title>
 <link rel="icon" type="image/png" href="/assets/logo-icone.png">
-<link rel="stylesheet" href="/contratar/planilha/planilha.css?v=20261127-valorprevisto1">
-<script type="module" src="/contratar/planilha/planilha.js?v=20261127-valorprevisto1"></script></head>
+<link rel="stylesheet" href="/contratar/planilha/planilha.css?v=20261205-uftm-ajuste">
+<script type="module" src="/contratar/planilha/planilha.js?v=20261205-uftm-ajuste"></script></head>
 <body>
 <header><a id="back" href="/contratar/admin/">← Voltar à campanha</a>
  <div><h1>Planilha de respostas</h1><p id="campaign-name">Grand Focus · carregando...</p></div>
@@ -29,11 +29,11 @@
   <button id="export" type="button">↓ Baixar CSV</button>
  </div>
  <div class="statusbar"><strong id="count">0 inscrições</strong><span id="new-count">Atualização automática a cada 15 segundos</span><span id="updated"></span></div>
- <p class="schedule-guide"><strong>Agendamentos:</strong> o dia, horário e situação da reserva são carregados automaticamente da agenda da escola. <strong>Solicitado</strong> não significa confirmado. Após conferir o pagamento integral, use <strong>✓ Confirmar horário</strong> na linha da família. O botão fica indisponível enquanto o pagamento estiver pendente. O cancelamento continua disponível conforme as regras da campanha.</p>
+ <p id="schedule-guide" class="schedule-guide"><strong>Agendamentos:</strong> o dia, horário e situação da reserva são carregados automaticamente da agenda da escola. <strong>Solicitado</strong> não significa confirmado. Após conferir o pagamento integral, use <strong>✓ Confirmar horário</strong> na linha da família. O botão fica indisponível enquanto o pagamento estiver pendente. O cancelamento continua disponível conforme as regras da campanha.</p>
  <p id="error" class="error" role="alert" hidden></p>
  <div class="sheet-scroll"><table aria-label="Respostas editáveis da campanha"><thead><tr id="sheet-head"></tr></thead>
  <tbody id="rows"><tr><td colspan="15">Carregando...</td></tr></tbody></table></div>
- <p class="help">Clique em <strong>Editar</strong> para corrigir nomes, contatos, anotações e cores, ou mudar o dia e horário de uma reserva ativa. <strong>Remover</strong> arquiva respostas sem pagamento, sem excluí-las definitivamente. Para ajustar <strong>Valor previsto</strong>, o Super Admin deve informar uma justificativa; para corrigir um pagamento, use <strong>Conferir / corrigir</strong>; essa mudança fica registrada no histórico. Os dados são atualizados enquanto a página estiver aberta.</p>
+ <p id="sheet-help" class="help">Clique em <strong>Editar</strong> para corrigir nomes, contatos, anotações e cores, ou mudar o dia e horário de uma reserva ativa. <strong>Remover</strong> arquiva respostas sem pagamento, sem excluí-las definitivamente. Para ajustar <strong>Valor previsto</strong>, o Super Admin deve informar uma justificativa; para corrigir um pagamento, use <strong>Conferir / corrigir</strong>; essa mudança fica registrada no histórico. Os dados são atualizados enquanto a página estiver aberta.</p>
 </main>
 <dialog id="value-dialog" class="sheet-dialog"><form id="value-form">
  <h2>Ajustar valor previsto</h2>
@@ -98,7 +98,7 @@
  </select></label>
  <label>Anotações internas <textarea id="edit-note" rows="3" maxlength="3000" placeholder="Ex.: figurino, próximo passo, informações da sessão..."></textarea></label>
  <div id="edit-extras"></div>
- <p class="muted">Você pode corrigir o cadastro e, quando houver reserva ativa, remarcar para outro horário disponível. Valores e pagamentos nunca são modificados por esta edição.</p>
+ <p id="edit-help" class="muted">Você pode corrigir o cadastro e, quando houver reserva ativa, remarcar para outro horário disponível. Valores e pagamentos nunca são modificados por esta edição.</p>
  <div class="actions"><button type="button" id="edit-cancel">Cancelar</button><button type="submit" id="edit-save">Salvar alterações</button></div>
  <p id="edit-error" class="error" role="alert" hidden></p>
 </form></dialog>
