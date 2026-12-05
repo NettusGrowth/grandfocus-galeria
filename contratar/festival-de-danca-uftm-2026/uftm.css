@@ -386,3 +386,34 @@ html,body{max-width:100%;overflow-x:clip}
 .gf-uftm-edition .gf-hero-facts span{white-space:normal}
 .gf-uftm-edition .gf-hero-signature{margin-top:19px!important}
 @media(max-width:580px){.gf-uftm-edition .gf-hero h1{font-size:clamp(29px,7.8vw,38px)}.gf-uftm-edition .gf-uftm-quick-options{grid-template-columns:1fr;gap:7px}.gf-uftm-edition .gf-uftm-quick-options>div{padding:10px 12px;gap:2px}.gf-uftm-edition .gf-uftm-quick-options strong{font-size:15px}.gf-uftm-edition .gf-uftm-quick-options span{font-size:13px}.gf-uftm-edition .gf-garden-badge{font-size:10px}}
+
+/* UFTM: legibilidade e formulário simplificado, preservando o estilo Jardim Encantado. */
+.gf-uftm-edition .gf-uptm-prices{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gf-uftm-edition .gf-uptm-prices .gf-price-card{min-height:180px;padding:19px 17px;gap:9px}
+.gf-uftm-edition .gf-uptm-prices .gf-price-card>span{font-size:16px;min-height:0;color:#4b0416}
+.gf-uftm-edition .gf-uptm-prices .gf-price-card>strong{font-size:29px;line-height:1.15;letter-spacing:-.03em}
+.gf-uftm-edition .gf-uptm-prices .gf-price-card small{font-size:14px;line-height:1.55;color:#59454d}
+.gf-uftm-edition .gf-uptm-prices .gf-price-card b{font-size:12px;padding:6px 10px}
+.gf-uftm-edition .gf-uftm-price-note{font-size:15px;line-height:1.6;margin-top:16px}
+.gf-uftm-edition .gf-uftm-price-caveat{font-size:13px;line-height:1.55;background:#faf7f1;border-left:3px solid #b58b45;padding:9px 13px;margin-top:12px}
+.gf-uftm-edition .gf-uftm-photo-hours{background:#f9f1e7;border-color:#dec49c}
+.gf-uftm-edition .gf-event-facts strong{font-size:16px;line-height:1.48}
+.gf-uftm-edition .gf-uftm-how p{font-size:15px;line-height:1.65}
+.gf-uftm-edition .gf-uftm-how strong{color:#4b0416}
+.gf-uftm-edition .gf-uftm-options .gf-choice{min-height:75px;padding:15px 16px}
+.gf-uftm-edition .gf-uftm-options .gf-choice strong{font-size:17px}
+.gf-uftm-edition .gf-uftm-options .gf-choice small{font-size:14px;line-height:1.5;margin-top:4px}
+.gf-uftm-edition .gf-recap.gf-uftm-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:19px 0}
+.gf-uftm-edition .gf-uftm-summary>div{min-width:0;display:grid;gap:4px;padding:13px 15px;background:#fbf7f4;border:1px solid #ebdfd8;border-radius:10px}
+.gf-uftm-edition .gf-uftm-summary>div>span{font-size:12px;color:#705c66;font-weight:650}
+.gf-uftm-edition .gf-uftm-summary>div>strong{font-size:16px;line-height:1.4;color:#4b0416;overflow-wrap:anywhere;margin:0}
+.gf-uftm-edition .gf-uftm-summary #sum-total{font-size:23px}
+.gf-uftm-edition .gf-consent{margin:11px 0;font-size:14px;line-height:1.6}
+@media(max-width:760px){
+ .gf-uftm-edition .gf-uptm-prices{grid-template-columns:1fr}
+ .gf-uftm-edition .gf-uptm-prices .gf-price-featured{grid-column:auto}
+ .gf-uftm-edition .gf-uptm-prices .gf-price-card{min-height:0;padding:17px 18px;gap:8px}
+ .gf-uftm-edition .gf-uptm-prices .gf-price-card>strong{font-size:30px}
+ .gf-uftm-edition .gf-uptm-prices .gf-price-card small{font-size:15px}
+}
+@media(max-width:420px){.gf-uftm-edition .gf-recap.gf-uftm-summary{grid-template-columns:1fr}}
