@@ -194,6 +194,8 @@ function renderCampaigns(campaigns) {
     manage.className = 'campaign-manage'
     manage.prepend(makeIcon('manage'))
     actions.append(manage)
+    const metrics=makeLink('Métricas','/contratar/metricas/?campanha='+encodeURIComponent(campaign.slug))
+    metrics.className='campaign-public';actions.append(metrics)
     if (campaign.status === 'publicado') {
       const publicUrl = window.location.origin + '/contratar/' + encodeURIComponent(campaign.slug) + '/'
       const publicLink=makeLink('Página pública',publicUrl,true)

@@ -17,14 +17,14 @@ function populateTable(id,items,cols){
 }
 function reportView(data){
  const t=data?.totais||{};
- for(const [id,key] of [['views','visitas'],['sessions','sessoes'],['starts','iniciaram'],['sent','enviaram'],['incomplete','incompletos']])$(id).textContent=count(t[key]);
+ for(const [id,key] of [['views','visitas'],['sessions','sessoes'],['starts','iniciaram'],['sent','enviaram'],['checkout','checkout'],['incomplete','incompletos']])$(id).textContent=count(t[key]);
  $('time').textContent=elapsed(t.tempo_medio_segundos);
  $('real-records').textContent=count(data?.registros_reais_sem_atribuicao);
- $('conversion').textContent='Conversão monitorada: '+percent(t.enviaram,t.sessoes).toLocaleString('pt-BR')+'%';
+ $('conversion').textContent='Conversão monitorada: '+percent((Number(t.enviaram)||0)+(Number(t.checkout)||0),t.sessoes).toLocaleString('pt-BR')+'%';
  populateTable('groups-table',data?.grupos||[],[
   r=>(r.grupo==='sem-grupo'?'Sem grupo':r.grupo)+' · '+r.origem,
   r=>count(r.visitas),r=>count(r.sessoes),r=>count(r.iniciaram),r=>count(r.enviaram),
-  r=>count(r.incompletos),r=>percent(r.enviaram,r.sessoes).toLocaleString('pt-BR')+'%'
+  r=>count(r.checkout),r=>count(r.incompletos),r=>percent((Number(r.enviaram)||0)+(Number(r.checkout)||0),r.sessoes).toLocaleString('pt-BR')+'%'
  ]);
  const labels={dia:'Dia selecionado',periodo:'Período escolhido',horario:'Horário selecionado',
   sem_vagas:'Sem horários livres',pacote:'Pacote escolhido',quantidade:'Quantidade de alunos',etapa:'Navegação'};

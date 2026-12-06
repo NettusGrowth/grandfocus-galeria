@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const read=p=>fs.readFileSync(p,'utf8');
+const tracker=read('contratar/metricas/tracker.js');
+const dashboard=read('contratar/metricas/metricas.js');
+const edge=read('supabase/functions/gf-form-metricas/index.ts');
+const schema=read('supabase/sql/109_formularios_metricas_privadas.sql');
+for(const path of ['contratar/fada-natal/index.html','contratar/gente-que-danca/index.html',
+ 'contratar/festival-de-danca-uftm-2026/index.html','contratar/entre-estacoes/index.html']){
+ assert.ok(read(path).includes('/contratar/metricas/tracker.js'),path+' missing tracker');
+}
+for(const path of ['contratar/fada-natal/fada.js','contratar/gente-que-danca/gente.js',
+ 'contratar/festival-de-danca-uftm-2026/uftm.js']){
+ assert.ok(read(path).includes('window.GFMetricas?.enviado()'),path+' missing success event');
+}
+assert.ok(read('contratar/entre-estacoes/app.js').includes('window.GFMetricas?.checkout()'));
+assert.ok(read('contratar/admin/index.html').includes('/contratar/metricas/'));
+assert.ok(read('vercel.json').includes('"source":"/contratar/metricas/"'));
+assert.ok(tracker.includes('document.addEventListener')&&tracker.includes('visibilitychange'));
+assert.ok(!/\.value\s*(,|})/.test(tracker),'The tracker must not serialize typed values');
+assert.ok(tracker.includes('navigator.globalPrivacyControl')&&tracker.includes('sem_metricas'));
+assert.ok(schema.includes('enable row level security')&&schema.includes('from public,anon,authenticated'));
+assert.ok(schema.includes('gf_form_metricas_resumo')&&schema.includes('gf_form_metricas_registrar'));
+assert.ok(edge.includes('getUser(token)')&&edge.includes("['admin','super_admin']"));
+assert.ok(dashboard.includes('gf_grupo')&&dashboard.includes('utm_source'));
+new Function(tracker);
+console.log('Formularios Grand Focus: links por grupo, privacidade, eventos e painel configurados.');

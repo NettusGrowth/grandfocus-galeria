@@ -2,6 +2,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    {"source":"/contratar/metricas","destination":"/contratar/metricas/index.html"},
+    {"source":"/contratar/metricas/","destination":"/contratar/metricas/index.html"},
     {
       "source": "/s/:slug",
       "destination": "/index.html"
