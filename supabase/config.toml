@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.contratacao-admin]
 verify_jwt = true
+
+[functions.gf-form-metricas]
+verify_jwt = false
