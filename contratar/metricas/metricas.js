@@ -24,12 +24,13 @@ function reportView(data){
  populateTable('groups-table',data?.grupos||[],[
   r=>(r.grupo==='sem-grupo'?'Sem grupo':r.grupo)+' · '+r.origem,
   r=>count(r.visitas),r=>count(r.sessoes),r=>count(r.iniciaram),r=>count(r.enviaram),
-  r=>count(r.checkout),r=>count(r.incompletos),r=>percent((Number(r.enviaram)||0)+(Number(r.checkout)||0),r.sessoes).toLocaleString('pt-BR')+'%'
+  r=>count(r.checkout),r=>count(r.incompletos),r=>elapsed(r.tempo_medio_segundos),r=>percent((Number(r.enviaram)||0)+(Number(r.checkout)||0),r.sessoes).toLocaleString('pt-BR')+'%'
  ]);
  const labels={dia:'Dia selecionado',periodo:'Período escolhido',horario:'Horário selecionado',
   sem_vagas:'Sem horários livres',pacote:'Pacote escolhido',quantidade:'Quantidade de alunos',etapa:'Navegação'};
  populateTable('events-table',data?.acoes||[],[
   r=>labels[r.tipo]||r.tipo,r=>String(r.detalhe||'').replaceAll('_',' '),
+  r=>(r.grupo==='sem-grupo'?'Sem grupo':r.grupo)+' · '+(r.origem||'direto'),
   r=>count(r.cliques),r=>count(r.sessoes)
  ]);
 }
