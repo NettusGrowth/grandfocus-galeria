@@ -535,6 +535,7 @@ async function submitOrder(event) {
     if (!data.checkout_url) throw new Error('O checkout não foi retornado. Tente novamente.')
     localStorage.setItem(CAMPAIGN_STORAGE_PREFIX + '_token_' + data.order_nsu, pending.access_token)
     sessionStorage.removeItem(CAMPAIGN_STORAGE_PREFIX + '_pending')
+    window.GFMetricas?.checkout()
     window.location.assign(data.checkout_url)
   } catch (error) {
     showMessage(error.message + ' Seus dados permanecem nesta página. Se necessário, tente novamente sem alterar as informações.', 'error')

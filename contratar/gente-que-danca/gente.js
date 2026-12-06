@@ -77,6 +77,7 @@ function drawTimes(){
   p.textContent='Consultando horários disponíveis...';root.append(p);return
  }
  if(!available.length){
+  if(open&&!loading)window.GFMetricas?.semVagas('2026-12-15','geral')
   const p=document.createElement('p');p.className='schedule-empty'
   p.textContent='Não há horários disponíveis para este atendimento. Fale com a Grand Focus pelo WhatsApp.'
   root.append(p);return
@@ -186,6 +187,7 @@ async function send(ev){
  drawTimes()
  try{
   const result=await api('gente_inscrever',{...data,idempotencia:token(),aceite:true,company_website:''})
+  window.GFMetricas?.enviado()
   sessionStorage.removeItem('gf_gente_submission_id')
   $('gente-form').hidden=true
   $('reference').textContent=result.codigo

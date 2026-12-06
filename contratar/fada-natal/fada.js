@@ -92,6 +92,7 @@ function renderSlots(){
   p.textContent='Consultando horários...';root.append(p)
  }else{
   if(!all.length){
+   if(state.day&&state.period&&!state.loading)window.GFMetricas?.semVagas(state.day,state.period)
    const p=document.createElement('p');p.className='gf-slots-empty'
    p.textContent='Sem horários livres neste período. Experimente outro dia.'
    root.append(p)
@@ -257,6 +258,7 @@ async function submit(event){
  renderSlots()
  try{
   const result=await api('natal_inscrever',payload)
+  window.GFMetricas?.enviado()
   $('gf-fada-form').hidden=true;$('gf-success').hidden=false
   $('gf-ref').textContent=result.codigo
   $('gf-success-message').textContent=result.ja_pago_declarado
