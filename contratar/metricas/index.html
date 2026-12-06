@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#360719">
+<title>Métricas de formulários | Grand Focus</title>
+<link rel="icon" type="image/png" href="/assets/logo-icone.png">
+<link rel="stylesheet" href="/contratar/metricas/metricas.css?v=20261206-v1">
+<script type="module" src="/contratar/metricas/metricas.js?v=20261206-v1"></script></head>
+<body><header class="top"><div><p class="eyebrow">GRAND FOCUS · ADMINISTRAÇÃO</p><h1>Métricas dos formulários</h1><p>Entenda de onde vêm as visitas e em qual etapa elas param.</p></div>
+<a class="toplink" href="/contratar/admin/">← Voltar às campanhas</a></header>
+<main>
+<section id="auth" class="sheet"><h2>Acesso administrativo necessário</h2><p>Entre na administração da Grand Focus para consultar as métricas desta página.</p><a href="/contratar/admin/">Ir para o login</a></section>
+<div id="dashboard" hidden>
+<section class="sheet"><div class="filter-grid">
+<label>Campanha<select id="campaign" aria-label="Escolher campanha"></select></label>
+<label>Período<select id="period"><option value="1">Últimas 24 horas</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label>
+<button type="button" id="refresh">Atualizar relatório</button></div>
+<p class="note">Os dados começaram a ser coletados após a ativação da medição. Visitas e pessoas diferentes não são a mesma coisa; sessões não identificam indivíduos.</p>
+<p id="feedback" role="status" aria-live="polite"></p></section>
+<section class="stats" aria-label="Resumo">
+<div><span>Visualizações</span><strong id="views">—</strong><small>Aberturas da página</small></div>
+<div><span>Sessões</span><strong id="sessions">—</strong><small>Visitas anônimas estimadas</small></div>
+<div><span>Começaram</span><strong id="starts">—</strong><small>Interagiram com algum campo</small></div>
+<div><span>Enviaram</span><strong id="sent">—</strong><small>Sucesso na solicitação</small></div>
+<div><span>Incompletas</span><strong id="incomplete">—</strong><small>Paradas há mais de 30 min</small></div>
+<div><span>Tempo ativo médio</span><strong id="time">—</strong><small>Estimativa por sessão</small></div>
+</section>
+<section class="sheet"><div class="heading"><div><p class="eyebrow">COMPARATIVO</p><h2>Desempenho por grupo</h2></div><span id="conversion"></span></div>
+<div class="scroll"><table><thead><tr><th>Grupo / origem</th><th>Visualizações</th><th>Sessões</th><th>Inícios</th><th>Envios</th><th>Incompletas</th><th>Conversão*</th></tr></thead><tbody id="groups-table"></tbody></table></div>
+<p class="note">* Conversão = formulários enviados ÷ sessões monitoradas. A abertura de checkout é mostrada separadamente, não equivale a pagamento aprovado.</p></section>
+<section class="sheet"><div class="heading"><div><p class="eyebrow">INTERAÇÕES</p><h2>O que os visitantes clicaram</h2></div></div>
+<div class="scroll"><table><thead><tr><th>Ação</th><th>Opção</th><th>Cliques</th><th>Sessões</th></tr></thead><tbody id="events-table"></tbody></table></div>
+<p class="note">Cliques em sábado/domingo, manhã/tarde, quantidades e horários são registrados sem armazenar dados pessoais. “Sem vagas” indica quem chegou a uma escolha sem disponibilidade.</p></section>
+<section class="sheet"><div class="heading"><div><p class="eyebrow">DISTRIBUIÇÃO</p><h2>Links diferentes para cada grupo</h2></div></div>
+<p>Escreva os nomes dos grupos separados por vírgula ou uma linha por grupo. Cada link leva ao mesmo formulário, com identificação da origem. Não coloque nomes de pessoas.</p>
+<label for="group-names">Grupos do WhatsApp</label>
+<textarea id="group-names" rows="3" placeholder="grupo-1, grupo-2, grupo-3, grupo-4, grupo-5"></textarea>
+<div class="actions"><button id="generate" type="button">Gerar links</button><button id="copy-all" type="button" disabled>Copiar todos os links</button></div>
+<div id="links" class="links" aria-live="polite"></div>
+</section>
+<section class="sheet note-only">
+<strong>Como interpretar:</strong> um grupo com muitas sessões e poucos envios sinaliza um possível gargalo. Incompleto não é um lead identificado e não gera cadastro na planilha. O relatório administrativo também mostra <strong id="real-records">—</strong> registros reais da campanha no período, sem atribuição individual por grupo.
+</section>
+</div></main><footer>Grand Focus Fotografia · Métricas administrativas de primeira parte, sem conteúdo digitado nos campos.</footer></body></html>
