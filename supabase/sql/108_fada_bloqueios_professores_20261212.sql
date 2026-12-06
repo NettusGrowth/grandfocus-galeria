@@ -27,7 +27,7 @@ begin
    from public.gf_contratacao_horarios h
    where h.evento_contratacao_id=v_evento.id and (p_preview or h.ativo or (h.dia=date '2026-12-12' and h.inicio in (time '08:45', time '09:00', time '09:15', time '09:30', time '09:45', time '13:00', time '13:15', time '13:30', time '13:45')))
   ),'[]'::jsonb));
-end;$function$
+end;$function$;
 
 
 do $block$
