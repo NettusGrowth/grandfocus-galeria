@@ -84,6 +84,7 @@ for(const [value,label] of [
 ])assert.ok(html.includes(value),'Pricing or duration changed: '+label);
 
 assert.ok(js.includes("const SLUG='natal-fada-acucarada-2026'"),'Existing booking slug must never change');
+assert.ok(js.includes("slot.ativo===false?' · indisponível':' · ocupado'"),'Blocked slots must remain visible but unavailable');
 assert.ok(js.includes('1:8000,2:14500,3:21500,4:28500'),'Existing prices must never change');
 assert.ok(js.includes("natal_inscrever")&&js.includes("natal_horarios"),'Existing booking actions missing');
 assert.ok(!js.includes("action:'contratar'"),'No payment checkout in public form');

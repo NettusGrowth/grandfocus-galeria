@@ -108,7 +108,7 @@ function renderSlots(){
   for(const slot of visible){
    const free=slot.ativo&&slot.disponiveis>0
    const button=document.createElement('button');button.type='button'
-   button.textContent=slot.inicio+(free?'':' · ocupado')
+   button.textContent=slot.inicio+(free?'':slot.ativo===false?' · indisponível':' · ocupado')
    button.setAttribute('aria-pressed',String(free&&slot.id===state.slot))
    button.setAttribute('aria-label',slot.inicio+(free?', disponível para '+state.count+' aluno(s)':' indisponível'))
    button.disabled=state.submitting||!free
