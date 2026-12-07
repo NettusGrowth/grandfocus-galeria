@@ -31,7 +31,10 @@ for(const path of ['contratar/fada-natal/fada.js','contratar/gente-que-danca/gen
  assert.ok(script.includes("'Ver todos os horários'"),path+' must use short CTA');
  assert.ok(!/Ver todos os horários[^']*(?:ocupados|indisponíveis)/i.test(script),path+' exposes occupied slots in CTA');
 }
-for(const path of ['contratar/fada-natal/index.html','contratar/gente-que-danca/index.html']){
- assert.ok(read(path).includes('20261207-botao-horarios'),path+' must reload updated script');
+for(const [path,version] of [
+ ['contratar/fada-natal/index.html','20261207-domingo-ampliado'],
+ ['contratar/gente-que-danca/index.html','20261207-botao-horarios']
+]){
+ assert.ok(read(path).includes(version),path+' must reload updated script');
 }
 console.log('Formularios Grand Focus: links por grupo, privacidade, eventos e painel configurados.');
