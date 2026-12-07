@@ -95,7 +95,7 @@ async function init(){
   const jwt=data.session.access_token;
   const res=await fetch(URL_BASE+'/functions/v1/contratacao-admin',{
    method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+jwt},
-   body:JSON.stringify({action:'listar_campanhas',incluir_ocultas:true})
+   body:JSON.stringify({action:'listar_campanhas'})
   });
   const out=await res.json();
   if(!res.ok)throw Error(out.error||'Acesso não autorizado');

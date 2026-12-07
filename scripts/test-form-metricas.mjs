@@ -23,5 +23,7 @@ assert.ok(schema.includes('enable row level security')&&schema.includes('from pu
 assert.ok(schema.includes('gf_form_metricas_resumo')&&schema.includes('gf_form_metricas_registrar'));
 assert.ok(edge.includes('getUser(token)')&&edge.includes("['admin','super_admin']"));
 assert.ok(dashboard.includes('gf_grupo')&&dashboard.includes('utm_source'));
+assert.ok(dashboard.includes("body:JSON.stringify({action:'listar_campanhas'})"),'Painel deve listar campanhas visiveis, nao somente arquivadas');
+assert.ok(!dashboard.includes('incluir_ocultas:true'),'Nao solicitar somente campanhas arquivadas');
 new Function(tracker);
 console.log('Formularios Grand Focus: links por grupo, privacidade, eventos e painel configurados.');
