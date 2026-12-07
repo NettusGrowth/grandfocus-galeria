@@ -26,4 +26,12 @@ assert.ok(dashboard.includes('gf_grupo')&&dashboard.includes('utm_source'));
 assert.ok(dashboard.includes("body:JSON.stringify({action:'listar_campanhas'})"),'Painel deve listar campanhas visiveis, nao somente arquivadas');
 assert.ok(!dashboard.includes('incluir_ocultas:true'),'Nao solicitar somente campanhas arquivadas');
 new Function(tracker);
+for(const path of ['contratar/fada-natal/fada.js','contratar/gente-que-danca/gente.js']){
+ const script=read(path);
+ assert.ok(script.includes("'Ver todos os horários'"),path+' must use short CTA');
+ assert.ok(!/Ver todos os horários[^']*(?:ocupados|indisponíveis)/i.test(script),path+' exposes occupied slots in CTA');
+}
+for(const path of ['contratar/fada-natal/index.html','contratar/gente-que-danca/index.html']){
+ assert.ok(read(path).includes('20261207-botao-horarios'),path+' must reload updated script');
+}
 console.log('Formularios Grand Focus: links por grupo, privacidade, eventos e painel configurados.');

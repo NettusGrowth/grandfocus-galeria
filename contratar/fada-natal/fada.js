@@ -119,7 +119,7 @@ function renderSlots(){
   if(periodSlots.length>suggestions.length){
    const more=document.createElement('button');more.type='button';more.className='gf-more-slots'
    more.disabled=state.submitting
-   more.textContent=state.expanded?'Mostrar menos horários':'Ver todos os horários (incluindo ocupados)'
+   more.textContent=state.expanded?'Mostrar menos horários':'Ver todos os horários'
    more.addEventListener('click',()=>{state.expanded=!state.expanded;renderSlots()})
    root.append(more)
   }

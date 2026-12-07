@@ -121,7 +121,7 @@ function drawTimes(){
  if(available.length>3){
   const more=document.createElement('button');more.type='button'
   more.className='times-more'
-  more.textContent=expanded?'Mostrar menos horários':'Ver todos os horários, inclusive indisponíveis'
+  more.textContent=expanded?'Mostrar menos horários':'Ver todos os horários'
   more.disabled=submitting
   more.addEventListener('click',()=>{expanded=!expanded;drawTimes()})
   root.append(more)
