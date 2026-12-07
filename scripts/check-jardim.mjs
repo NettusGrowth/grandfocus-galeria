@@ -93,15 +93,21 @@ assert.ok(css.includes('.gf-jardim-edition .gf-hero'),'Garden style missing');
 assert.ok(html.includes('gf-garden-illustration'),'Garden illustration missing');
 assert.ok(!html.includes('<img src="data:image/'),'Do not present generated scenery photos as real');
 
-const terms=read(base+'termos-jardim-encantado-v2.html');
+const terms=read(base+'termos-jardim-encantado-v3.html');
+const priorTerms=read(base+'termos-jardim-encantado-v2.html');
 const privacy=read(base+'privacidade-jardim-encantado.html');
 for(const f of ['termos','privacidade']){
- const p=base+f+'-jardim-encantado'+(f==='termos'?'-v2':'')+'.html';
+ const p=base+f+'-jardim-encantado'+(f==='termos'?'-v3':'')+'.html';
  assert.ok(html.includes('href="/'+p+'"'),'New legal document must be linked: '+f);
  assert.ok(fs.existsSync('dist/'+p),'New legal document missing from deployment: '+f);
  assert.ok(fs.existsSync(base+f+'.html'),'Legacy legal agreement must remain untouched: '+f);
 }
-assert.ok(terms.includes('2026-11-23-jardim-v2'),'New terms version missing');
+assert.ok(terms.includes('2026-12-07-jardim-v3'),'New terms version missing');
+assert.ok(terms.includes('Domingo, 13 de dezembro de 2026: 8h às 12h45 e 13h às 17h45'),'Sunday expanded schedule missing from terms');
+assert.ok(priorTerms.includes('2026-11-23-jardim-v2')&&priorTerms.includes('Domingo, 13 de dezembro de 2026: 9h às 12h45'),'Previous accepted terms must remain available and unmodified');
+assert.ok(html.includes('<div><small>DOMINGO</small><strong>8h às 12h45 e 13h às 17h45</strong></div>'),'Sunday schedule missing from form');
+assert.ok(js.includes('btn.hidden=false')&&!js.includes("if(nextDay==='2026-12-13'&&state.period==='afternoon')"),'Sunday afternoon must be visible and selectable');
+assert.ok(fs.existsSync('dist/'+base+'termos-jardim-encantado-v3.txt'),'Updated text terms must be deployed');
 assert.ok(terms.includes('sem exigência de novo cadastro ou novo pagamento'),'Prior family rights not stated');
 assert.ok(terms.includes('R$ 285,00')&&terms.includes('10 dias corridos'),'New terms altered prices or deadline');
 assert.ok(privacy.includes('Crianças e adolescentes')&&privacy.includes('Seus direitos'),'Privacy protections missing');

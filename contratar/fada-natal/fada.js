@@ -129,7 +129,7 @@ function renderSlots(){
   btn.disabled=state.submitting
  }
  for(const btn of document.querySelectorAll('[data-period]')){
-  btn.hidden=state.day==='2026-12-13'&&btn.dataset.period==='afternoon'
+  btn.hidden=false
   btn.setAttribute('aria-pressed',String(btn.dataset.period===state.period))
   btn.disabled=state.submitting
  }
@@ -199,7 +199,7 @@ async function changeAgenda(nextCount,nextDay,nextPeriod=state.period){
  const dateChanged=state.day!==nextDay
  state.count=nextCount;state.day=nextDay
  state.period=dateChanged?null:nextPeriod
- if(nextDay==='2026-12-13'&&state.period==='afternoon')state.period=null
+
  state.slot=null;state.expanded=false
  $('gf-slot-hint').textContent='O horário será solicitado quando você enviar o formulário.'
  renderStudents();clearError()
