@@ -49,6 +49,7 @@ assert.ok(fadaCss.includes('.gf-jardim-edition .gf-slots .gf-more-slots'),'Fada 
 assert.ok(fadaHtml.includes('20261208-botao-visivel')&&fadaHtml.includes('20261208-funil-horarios'),'Updated assets must bypass cache');
 assert.ok(metricsHtml.includes('id="slot-funnel"')&&metricsHtml.includes('20261208-funil-horarios'),'Dashboard funnel must be available');
 assert.ok(dashboard.includes("reportSlotFunnel(data?.acoes||[]"),'Dashboard must read segment data');
+assert.ok(dashboard.includes(String.raw`-(\d{8})-`) && !dashboard.includes(String.raw`-(\\d{8})-`),'Funnel must parse the 8 digit date in event details');
 for(const stage of ['botao-visivel','abriu','selecionou-lista','saiu-sem-escolha'])
  assert.ok(dashboard.includes(stage),'Dashboard must report '+stage);
 console.log('Formularios Grand Focus: links por grupo, privacidade, eventos e funil de horarios configurados.');

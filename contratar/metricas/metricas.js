@@ -21,7 +21,7 @@ function reportSlotFunnel(actions,slug){
  const active=slug==='natal-fada-acucarada-2026';
  box.hidden=!active;
  if(!active)return;
- const pattern=/^horarios-(sugestoes|botao-visivel|abriu|fechou|fechou-sem-escolha|mudou-sem-escolha|saiu-sem-escolha|selecionou-lista|selecionou-sugestao)-(\\d{8})-(morning|afternoon)$/;
+ const pattern=/^horarios-(sugestoes|botao-visivel|abriu|fechou|fechou-sem-escolha|mudou-sem-escolha|saiu-sem-escolha|selecionou-lista|selecionou-sugestao)-(\d{8})-(morning|afternoon)$/;
  const stages=new Map(),rows=new Map();
  for(const action of actions){
   if(action.tipo!=='etapa')continue;
