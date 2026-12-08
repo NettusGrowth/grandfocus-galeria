@@ -32,7 +32,7 @@ for(const path of ['contratar/fada-natal/fada.js','contratar/gente-que-danca/gen
  assert.ok(!/Ver todos os horários[^']*(?:ocupados|indisponíveis)/i.test(script),path+' exposes occupied slots in CTA');
 }
 for(const [path,version] of [
- ['contratar/fada-natal/index.html','20261208-funil-horarios'],
+ ['contratar/fada-natal/index.html','20261208-funil-horarios2'],
  ['contratar/gente-que-danca/index.html','20261207-botao-horarios']
 ]){
  assert.ok(read(path).includes(version),path+' must reload updated script');
@@ -44,9 +44,10 @@ const metricsHtml=read('contratar/metricas/index.html');
 for(const stage of ['sugestoes','botao-visivel','abriu','fechou-sem-escolha','mudou-sem-escolha','saiu-sem-escolha','selecionou-lista','selecionou-sugestao'])
  assert.ok(fada.includes("'"+stage+"'"),'Fada must track '+stage);
 assert.ok(fada.includes('IntersectionObserver')&&fada.includes('pagehide'),'Track visual visibility and page exit');
+assert.ok(fada.includes('listOpenedWithoutChoice=!state.slot'),'Already selected slots must not count as opening without choosing');
 assert.ok(fada.includes("more.setAttribute('aria-expanded',String(state.expanded))"),'Expose list open state for accessibility');
 assert.ok(fadaCss.includes('.gf-jardim-edition .gf-slots .gf-more-slots'),'Fada CTA needs subtle contrast');
-assert.ok(fadaHtml.includes('20261208-botao-visivel')&&fadaHtml.includes('20261208-funil-horarios'),'Updated assets must bypass cache');
+assert.ok(fadaHtml.includes('20261208-botao-visivel')&&fadaHtml.includes('20261208-funil-horarios2'),'Updated assets must bypass cache');
 assert.ok(metricsHtml.includes('id="slot-funnel"')&&metricsHtml.includes('20261208-funil-horarios'),'Dashboard funnel must be available');
 assert.ok(dashboard.includes("reportSlotFunnel(data?.acoes||[]"),'Dashboard must read segment data');
 assert.ok(dashboard.includes(String.raw`-(\d{8})-`) && !dashboard.includes(String.raw`-(\\d{8})-`),'Funnel must parse the 8 digit date in event details');

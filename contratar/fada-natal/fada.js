@@ -155,7 +155,7 @@ function renderSlots(){
     }else{
      registerSlotStageOnce('botao-visivel'); // Um clique comprova que o controle estava acessivel.
      registerSlotStage('abriu');
-     listOpenedWithoutChoice=true;
+     listOpenedWithoutChoice=!state.slot;
      state.expanded=true;
     }
     renderSlots();
