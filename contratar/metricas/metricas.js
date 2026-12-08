@@ -15,6 +15,42 @@ function populateTable(id,items,cols){
  if(!items.length){empty(root,cols.length,'Ainda não há dados para este período.');return}
  for(const row of items){const tr=document.createElement('tr');for(const v of cols.map(fn=>fn(row)))tr.append(item('td',v));root.append(tr)}
 }
+
+function reportSlotFunnel(actions,slug){
+ const box=$('slot-funnel');
+ const active=slug==='natal-fada-acucarada-2026';
+ box.hidden=!active;
+ if(!active)return;
+ const pattern=/^horarios-(sugestoes|botao-visivel|abriu|fechou|fechou-sem-escolha|mudou-sem-escolha|saiu-sem-escolha|selecionou-lista|selecionou-sugestao)-(\\d{8})-(morning|afternoon)$/;
+ const stages=new Map(),rows=new Map();
+ for(const action of actions){
+  if(action.tipo!=='etapa')continue;
+  const match=pattern.exec(String(action.detalhe||''));
+  if(!match)continue;
+  const [,stage,date,period]=match;
+  stages.set(stage,(stages.get(stage)||0)+Number(action.sessoes||0));
+  const key=[date,period,action.grupo||'sem-grupo',action.origem||'direto'].join('|');
+  if(!rows.has(key))rows.set(key,{date,period,grupo:action.grupo||'sem-grupo',origem:action.origem||'direto',seen:0,open:0,selected:0,noChoice:0});
+  const row=rows.get(key),n=Number(action.sessoes||0);
+  if(stage==='botao-visivel')row.seen+=n;
+  if(stage==='abriu')row.open+=n;
+  if(stage==='selecionou-lista')row.selected+=n;
+  if(['fechou-sem-escolha','mudou-sem-escolha','saiu-sem-escolha'].includes(stage))row.noChoice+=Number(action.cliques||0);
+ }
+ $('slot-suggestions').textContent=count(stages.get('sugestoes'));
+ $('slot-visible').textContent=count(stages.get('botao-visivel'));
+ $('slot-opened').textContent=count(stages.get('abriu'));
+ $('slot-selected').textContent=count(stages.get('selecionou-lista'));
+ $('slot-no-choice').textContent=count(
+  (stages.get('fechou-sem-escolha')||0)+(stages.get('mudou-sem-escolha')||0)+(stages.get('saiu-sem-escolha')||0));
+ const list=[...rows.values()].sort((a,b)=>a.date===b.date?a.grupo.localeCompare(b.grupo):a.date.localeCompare(b.date));
+ populateTable('slot-table',list,[
+  r=>r.date.slice(6,8)+'/'+r.date.slice(4,6)+(r.period==='morning'?' · Manhã':' · Tarde'),
+  r=>(r.grupo==='sem-grupo'?'Sem grupo':r.grupo)+' · '+r.origem,
+  r=>count(r.seen),r=>count(r.open),r=>count(r.selected),r=>count(r.noChoice)
+ ]);
+}
+
 function reportView(data){
  const t=data?.totais||{};
  for(const [id,key] of [['views','visitas'],['sessions','sessoes'],['starts','iniciaram'],['sent','enviaram'],['checkout','checkout'],['incomplete','incompletos']])$(id).textContent=count(t[key]);
@@ -26,9 +62,10 @@ function reportView(data){
   r=>count(r.visitas),r=>count(r.sessoes),r=>count(r.iniciaram),r=>count(r.enviaram),
   r=>count(r.checkout),r=>count(r.incompletos),r=>elapsed(r.tempo_medio_segundos),r=>percent((Number(r.enviaram)||0)+(Number(r.checkout)||0),r.sessoes).toLocaleString('pt-BR')+'%'
  ]);
+ reportSlotFunnel(data?.acoes||[],$('campaign').value);
  const labels={dia:'Dia selecionado',periodo:'Período escolhido',horario:'Horário selecionado',
   sem_vagas:'Sem horários livres',pacote:'Pacote escolhido',quantidade:'Quantidade de alunos',etapa:'Navegação'};
- populateTable('events-table',data?.acoes||[],[
+ populateTable('events-table',(data?.acoes||[]).filter(r=>!(r.tipo==='etapa'&&String(r.detalhe||'').startsWith('horarios-'))),[
   r=>labels[r.tipo]||r.tipo,r=>String(r.detalhe||'').replaceAll('_',' '),
   r=>(r.grupo==='sem-grupo'?'Sem grupo':r.grupo)+' · '+(r.origem||'direto'),
   r=>count(r.cliques),r=>count(r.sessoes)

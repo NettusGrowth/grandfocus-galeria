@@ -362,3 +362,39 @@ html,body{max-width:100%;overflow-x:clip}
  .gf-jardim-edition .gf-hero p.gf-hero-signature{font-size:19px}
  .gf-jardim-edition .gf-costume-note{padding:11px 12px}
 }
+
+
+/* Botao de horarios: destaque sutil e acessivel, coerente com vinho/dourado/creme. */
+.gf-jardim-edition .gf-slots .gf-more-slots{
+ min-height:49px;
+ background:linear-gradient(115deg,#fff9ee 0%,#faf0e2 100%);
+ border:1px solid #c8a67b;
+ color:#4b0416;
+ font-size:14px;
+ font-weight:750;
+ box-shadow:0 2px 9px rgba(75,4,22,.07);
+ transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.gf-jardim-edition .gf-slots .gf-more-slots::after{
+ content:'▾';
+ display:inline-block;
+ font-size:15px;
+ margin-left:9px;
+ vertical-align:middle;
+}
+.gf-jardim-edition .gf-slots .gf-more-slots[aria-expanded="true"]::after{content:'▴'}
+.gf-jardim-edition .gf-slots .gf-more-slots:not(:disabled):hover{
+ background:#fff3df;
+ border-color:#a98556;
+ box-shadow:0 3px 12px rgba(75,4,22,.11);
+}
+.gf-jardim-edition .gf-slots .gf-more-slots:focus-visible{
+ outline:3px solid #a98556;
+ outline-offset:3px;
+}
+@media(max-width:520px){
+ .gf-jardim-edition .gf-slots .gf-more-slots{min-height:49px;font-size:14px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .gf-jardim-edition .gf-slots .gf-more-slots{transition:none}
+}

@@ -4,7 +4,7 @@
 <title>Métricas de formulários | Grand Focus</title>
 <link rel="icon" type="image/png" href="/assets/logo-icone.png">
 <link rel="stylesheet" href="/contratar/metricas/metricas.css?v=20261206-v2">
-<script type="module" src="/contratar/metricas/metricas.js?v=20261206-fix-campanhas"></script></head>
+<script type="module" src="/contratar/metricas/metricas.js?v=20261208-funil-horarios"></script></head>
 <body><header class="top"><div><p class="eyebrow">GRAND FOCUS · ADMINISTRAÇÃO</p><h1>Métricas dos formulários</h1><p>Entenda de onde vêm as visitas e em qual etapa elas param.</p></div>
 <a class="toplink" href="/contratar/admin/">← Voltar às campanhas</a></header>
 <main>
@@ -28,6 +28,19 @@
 <section class="sheet"><div class="heading"><div><p class="eyebrow">COMPARATIVO</p><h2>Desempenho por grupo</h2></div><span id="conversion"></span></div>
 <div class="scroll"><table><thead><tr><th>Grupo / origem</th><th>Visualizações</th><th>Sessões</th><th>Inícios</th><th>Envios</th><th>Checkouts</th><th>Incompletas</th><th>Tempo médio</th><th>Conversão*</th></tr></thead><tbody id="groups-table"></tbody></table></div>
 <p class="note">* Conversão = solicitações enviadas ou checkouts iniciados ÷ sessões. Checkout iniciado não significa pagamento concluído.</p></section>
+<section id="slot-funnel" class="sheet" hidden aria-labelledby="slot-funnel-heading">
+<div class="heading"><div><p class="eyebrow">JORNADA DOS HORÁRIOS · FADA AÇUCARADA</p><h2 id="slot-funnel-heading">As pessoas estão abrindo todos os horários?</h2></div></div>
+<div class="stats slot-stats">
+<div><span>Sugestões carregadas</span><strong id="slot-suggestions">—</strong><small>Etapa renderizada</small></div>
+<div><span>Botão na tela</span><strong id="slot-visible">—</strong><small>Visível na área da página</small></div>
+<div><span>Abriram a lista</span><strong id="slot-opened">—</strong><small>Clicaram em “Ver todos”</small></div>
+<div><span>Escolheram na lista</span><strong id="slot-selected">—</strong><small>Selecionaram após abrir</small></div>
+<div><span>Saídas sem escolha</span><strong id="slot-no-choice">—</strong><small>Fecharam, mudaram de período ou saíram</small></div>
+</div>
+<div class="scroll"><table><thead><tr><th>Dia / período</th><th>Grupo / origem</th><th>Botão visível</th><th>Aberturas</th><th>Escolhas na lista</th><th>Saídas sem escolha</th></tr></thead>
+<tbody id="slot-table"></tbody></table></div>
+<p class="note">As métricas desta etapa começam a partir da nova publicação e contam interações por dia/período, não pessoas únicas. “Botão na tela” significa que o controle entrou na área visível do navegador, não que alguém o leu. “Saída sem escolha” não prova desistência: inclui fechar a lista, mudar de período ou sair da página com a lista aberta.</p>
+</section>
 <section class="sheet"><div class="heading"><div><p class="eyebrow">INTERAÇÕES</p><h2>O que os visitantes clicaram</h2></div></div>
 <div class="scroll"><table><thead><tr><th>Ação</th><th>Opção</th><th>Grupo / origem</th><th>Cliques</th><th>Sessões</th></tr></thead><tbody id="events-table"></tbody></table></div>
 <p class="note">Cliques em sábado/domingo, manhã/tarde, quantidades e horários são registrados sem armazenar dados pessoais. “Sem vagas” indica quem chegou a uma escolha sem disponibilidade.</p></section>

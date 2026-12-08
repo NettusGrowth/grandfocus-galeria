@@ -9,6 +9,30 @@ const preview=new URLSearchParams(location.search).get('preview')==='1'
 const prices=Object.freeze({1:8000,2:14500,3:21500,4:28500})
 const state={day:null,count:1,period:null,slot:null,slots:[],expanded:false,loading:false,submitting:false,requestSeq:0}
 const $=id=>document.getElementById(id)
+
+// Indicadores apenas de navegacao: nenhum nome, telefone ou campo do cliente e enviado.
+const slotStageImpressions=new Set();
+let slotButtonObserver=null;
+let listOpenedWithoutChoice=false;
+function slotStageDetail(stage){
+ return 'horarios-'+stage+'-'+state.day.replaceAll('-','')+'-'+state.period;
+}
+function registerSlotStage(stage){
+ if(!state.day||!state.period||preview)return;
+ window.GFMetricas?.evento('etapa',slotStageDetail(stage));
+}
+function registerSlotStageOnce(stage){
+ if(!state.day||!state.period)return;
+ const detail=slotStageDetail(stage);
+ if(slotStageImpressions.has(detail))return;
+ slotStageImpressions.add(detail);
+ registerSlotStage(stage);
+}
+function closeWithoutChoosing(stage){
+ if(!listOpenedWithoutChoice)return;
+ registerSlotStage(stage);
+ listOpenedWithoutChoice=false;
+}
 const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100)
 function maskWhatsapp(value){
  let digits=String(value||'').replace(/\D/g,'')
@@ -83,6 +107,7 @@ function renderRecap(){
 function renderSlots(){
  $('gf-period-block').hidden=!state.day
  $('gf-time-block').hidden=!state.day||!state.period
+ if(slotButtonObserver){slotButtonObserver.disconnect();slotButtonObserver=null;}
  const root=$('gf-slots');root.replaceChildren()
  const all=availability()
  const periodSlots=!state.day||!state.period?[]:state.slots.filter(slot=>
@@ -101,6 +126,7 @@ function renderSlots(){
    all[0].id,all[Math.floor((all.length-1)/2)].id,all[all.length-1].id
   ]:[]
   const suggestions=[...new Set(ids)].map(id=>all.find(x=>x.id===id))
+  if(suggestions.length && !state.expanded)registerSlotStageOnce('sugestoes');
   const selected=all.find(x=>x.id===state.slot)
   const visible=state.expanded?periodSlots:(
    selected&&!suggestions.some(x=>x.id===selected.id)
@@ -120,8 +146,32 @@ function renderSlots(){
    const more=document.createElement('button');more.type='button';more.className='gf-more-slots'
    more.disabled=state.submitting
    more.textContent=state.expanded?'Mostrar menos horários':'Ver todos os horários'
-   more.addEventListener('click',()=>{state.expanded=!state.expanded;renderSlots()})
+   more.setAttribute('aria-expanded',String(state.expanded))
+   more.addEventListener('click',()=>{
+    if(state.expanded){
+     registerSlotStage('fechou');
+     closeWithoutChoosing('fechou-sem-escolha');
+     state.expanded=false;
+    }else{
+     registerSlotStageOnce('botao-visivel'); // Um clique comprova que o controle estava acessivel.
+     registerSlotStage('abriu');
+     listOpenedWithoutChoice=true;
+     state.expanded=true;
+    }
+    renderSlots();
+   })
    root.append(more)
+   if(!state.expanded && typeof IntersectionObserver!=='undefined'){
+    const day=state.day,period=state.period;
+    slotButtonObserver=new IntersectionObserver(entries=>{
+     if(entries.some(e=>e.isIntersecting && e.intersectionRatio>=0.5)
+       && day===state.day && period===state.period && !state.expanded){
+      registerSlotStageOnce('botao-visivel');
+      slotButtonObserver?.disconnect();slotButtonObserver=null;
+     }
+    },{threshold:0.5});
+    slotButtonObserver.observe(more);
+   }
   }
  }
  for(const btn of document.querySelectorAll('[data-day]')){
@@ -137,6 +187,8 @@ function renderSlots(){
 }
 function chooseSlot(id){
  if(state.loading||state.submitting)return
+ registerSlotStage(state.expanded?'selecionou-lista':'selecionou-sugestao')
+ listOpenedWithoutChoice=false;
  state.slot=id
  clearError()
  const slot=state.slots.find(item=>item.id===id)
@@ -196,6 +248,7 @@ async function loadSlots(silent=false){
 }
 async function changeAgenda(nextCount,nextDay,nextPeriod=state.period){
  if(state.submitting)return
+ if(state.expanded)closeWithoutChoosing('mudou-sem-escolha');
  const dateChanged=state.day!==nextDay
  state.count=nextCount;state.day=nextDay
  state.period=dateChanged?null:nextPeriod
@@ -306,6 +359,9 @@ setInterval(()=>{
 },30000)
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&!state.submitting)void loadSlots(true).catch(()=>{})
+})
+window.addEventListener('pagehide',()=>{
+ if(state.expanded)closeWithoutChoosing('saiu-sem-escolha');
 })
 loadSlots().catch(error=>{
  $('gf-loading').hidden=true;$('gf-closed').hidden=false
