@@ -32,7 +32,7 @@ for(const path of ['contratar/fada-natal/fada.js','contratar/gente-que-danca/gen
  assert.ok(!/Ver todos os horários[^']*(?:ocupados|indisponíveis)/i.test(script),path+' exposes occupied slots in CTA');
 }
 for(const [path,version] of [
- ['contratar/fada-natal/index.html','20261207-domingo-ampliado'],
+ ['contratar/fada-natal/index.html','20261208-funil-horarios'],
  ['contratar/gente-que-danca/index.html','20261207-botao-horarios']
 ]){
  assert.ok(read(path).includes(version),path+' must reload updated script');
