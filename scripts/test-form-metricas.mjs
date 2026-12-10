@@ -68,10 +68,11 @@ assert.ok(gente.includes('window.GFMetricas?.enviado()'),'Keep confirmed signups
 assert.ok(genteHtml.includes('gente.js?v=20261210-metricas-funil')&&genteHtml.includes('tracker.js?v=20261210-leitura'),'Ensure cache refresh');
 assert.ok(genteCss.includes('.schedule-times .times-more[aria-expanded="true"]'),'Gente button keeps visible state');
 assert.ok(tracker.includes("'formulario-visivel'")&&tracker.includes("'rolagem-'"),'All forms track reaching form and scroll');
-assert.ok(metricsHtml.includes('id="gente-funnel"')&&metricsHtml.includes('20261210-gente-funil'),'Dashboard must contain Gente funnel');
+assert.ok(metricsHtml.includes('id="gente-funnel"')&&metricsHtml.includes('20261210-gente-criativos'),'Dashboard must contain Gente funnel');
 assert.ok(dashboard.includes('reportGenteFunnel(data?.acoes||[]'),'Dashboard must render Gente funnel');
 assert.ok(dashboard.includes("'escolheu-horario':'selected'"),'Total selected sessions must not be double counted');
 assert.ok(metricsHtml.includes('id="gente-error"')&&metricsHtml.includes('id="gente-list-selected"'),'Form errors and list choices must be visible');
+assert.ok(metricsHtml.includes('id="message-tag"')&&dashboard.includes("url.searchParams.set('gf_grupo',identified)"),'Group and creative attribution must use distinct link tags');
 new Function(gente);
 
 console.log('Formularios Grand Focus: Gente/Fada com funis de horarios, e leitura em todos os formularios.');

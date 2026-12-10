@@ -3,8 +3,8 @@
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#360719">
 <title>Métricas de formulários | Grand Focus</title>
 <link rel="icon" type="image/png" href="/assets/logo-icone.png">
-<link rel="stylesheet" href="/contratar/metricas/metricas.css?v=20261206-v2">
-<script type="module" src="/contratar/metricas/metricas.js?v=20261210-gente-funil"></script></head>
+<link rel="stylesheet" href="/contratar/metricas/metricas.css?v=20261210-criativos">
+<script type="module" src="/contratar/metricas/metricas.js?v=20261210-gente-criativos"></script></head>
 <body><header class="top"><div><p class="eyebrow">GRAND FOCUS · ADMINISTRAÇÃO</p><h1>Métricas dos formulários</h1><p>Entenda de onde vêm as visitas e em qual etapa elas param.</p></div>
 <a class="toplink" href="/contratar/admin/">← Voltar às campanhas</a></header>
 <main>
@@ -65,6 +65,9 @@
 <p>Escreva os nomes dos grupos separados por vírgula ou uma linha por grupo. Para comparar imagem e mensagem, crie identificadores separados, como gente-imagem-10dez e gente-texto-10dez. Cada link leva ao mesmo formulário, sem identificar visitantes individualmente. Não coloque nomes de pessoas.</p>
 <label for="group-names">Grupos do WhatsApp</label>
 <textarea id="group-names" rows="3" placeholder="grupo-1, grupo-2, grupo-3, grupo-4, grupo-5"></textarea>
+<label for="message-tag">Identificação do envio (opcional)</label>
+<input type="text" id="message-tag" maxlength="24" placeholder="ex.: imagem-10dez, video1 ou followup">
+<p class="note">Ao informar um envio, cada link terá uma identificação diferente, permitindo comparar a foto, o vídeo e uma mensagem de texto sem misturar os resultados. Compartilhe a URL completa.</p>
 <div class="actions"><button id="generate" type="button">Gerar links</button><button id="copy-all" type="button" disabled>Copiar todos os links</button></div>
 <div id="links" class="links" aria-live="polite"></div>
 </section>

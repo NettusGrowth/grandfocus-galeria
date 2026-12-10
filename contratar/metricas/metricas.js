@@ -152,12 +152,14 @@ function generate(){
  const names=$('group-names').value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
  const unique=[...new Set(names.map(slugify).filter(Boolean))].slice(0,30);
  if(!unique.length){message('Informe pelo menos um grupo.');$('copy-all').disabled=true;return}
+ const media=slugify($('message-tag').value).slice(0,20);
  for(const name of unique){
+  const identified=media?name.slice(0,Math.max(1,48-media.length-1))+'-'+media:name;
   const url=new URL(formUrl(slug),window.location.origin);
-  url.searchParams.set('gf_grupo',name);url.searchParams.set('utm_source','whatsapp');
-  const str=url.toString();allLinks.push(name+': '+str);
+  url.searchParams.set('gf_grupo',identified);url.searchParams.set('utm_source','whatsapp');
+  const str=url.toString();allLinks.push(identified+': '+str);
   const row=document.createElement('div');row.className='link-row';
-  const div=document.createElement('div');div.append(item('strong',name),item('code',str));
+  const div=document.createElement('div');div.append(item('strong',identified),item('code',str));
   const b=item('button','Copiar link');b.type='button';b.addEventListener('click',()=>copy(str));
   row.append(div,b);$('links').append(row);
  }

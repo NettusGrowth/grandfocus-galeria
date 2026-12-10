@@ -1,13 +1,13 @@
 :root{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#37222c;background:#faf7f2}*{box-sizing:border-box}
-body{margin:0}button,textarea,select{font:inherit}button{cursor:pointer}
+body{margin:0}button,textarea,select,input{font:inherit}button{cursor:pointer}
 .top{background:linear-gradient(135deg,#340718,#5b1633);color:#fff;padding:30px max(18px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:25px}
 h1{font:500 clamp(28px,4vw,43px)/1.13 Georgia,serif;margin:4px 0 8px}.top p{margin:0;color:#e2cace}.eyebrow{font-size:11px;letter-spacing:.13em;font-weight:750;color:#946530;margin:0 0 7px}.top .eyebrow{color:#d9bc87}
 .toplink{color:#fff;font-size:14px}main{max-width:1180px;padding:22px 18px 70px;margin:auto}
 .sheet{background:white;border:1px solid #e4d9d4;border-radius:16px;padding:22px;margin:0 0 18px}
 h2{font:500 26px/1.2 Georgia,serif;margin:0 0 14px;color:#4c0c22}
 .filter-grid{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.filter-grid label{display:flex;flex:1 1 230px;flex-direction:column;gap:7px;font-size:13px;font-weight:700}
-select,textarea{border:1px solid #d7bdc5;border-radius:8px;padding:11px 13px;min-height:44px;background:#fff;color:#37222c}
-textarea{width:100%;resize:vertical;margin:8px 0 10px}button{border:0;border-radius:9px;background:#5a1230;color:white;padding:12px 17px;min-height:44px;font-weight:700}
+select,textarea,input[type=text]{border:1px solid #d7bdc5;border-radius:8px;padding:11px 13px;min-height:44px;background:#fff;color:#37222c}
+textarea{width:100%;resize:vertical;margin:8px 0 10px}#message-tag{display:block;width:100%;margin:8px 0 7px}button{border:0;border-radius:9px;background:#5a1230;color:white;padding:12px 17px;min-height:44px;font-weight:700}
 button:hover{background:#712342}button:disabled{cursor:default;opacity:.5}.note{color:#796b70;font-size:13px;line-height:1.6;margin:12px 0 0}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
 .stats>div{background:#fff;border:1px solid #e4d9d4;border-radius:15px;padding:19px;display:flex;flex-direction:column;gap:4px}
