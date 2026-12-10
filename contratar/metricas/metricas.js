@@ -63,7 +63,9 @@ function reportGenteFunnel(actions,slug){
   'precos-visiveis':'prices','form-visivel':'form',
   'grade-visivel':'grade','botao-visivel':'button',
   'abriu-lista':'opened','tentou-enviar':'attempted',
-  'selecionou-lista':'selected','selecionou-sugestao':'selected'
+  'escolheu-horario':'selected',
+  'selecionou-lista':'listSelected','selecionou-sugestao':'suggested',
+  'falha-consulta':'errors','form-indisponivel':'errors'
  };
  for(const a of actions){
   if(a.tipo!=='etapa'||!String(a.detalhe||'').startsWith('gente-'))continue;
@@ -72,18 +74,18 @@ function reportGenteFunnel(actions,slug){
   const n=Number(a.sessoes)||0;
   stages.set(stage,(stages.get(stage)||0)+n);
   const label=(a.grupo||'sem-grupo')+'|'+(a.origem||'direto');
-  if(!rows.has(label))rows.set(label,{grupo:a.grupo||'sem-grupo',origem:a.origem||'direto',prices:0,form:0,grade:0,button:0,opened:0,selected:0,attempted:0});
+  if(!rows.has(label))rows.set(label,{grupo:a.grupo||'sem-grupo',origem:a.origem||'direto',prices:0,form:0,grade:0,button:0,opened:0,selected:0,suggested:0,listSelected:0,errors:0,attempted:0});
   rows.get(label)[keys[stage]]+=n;
  }
- const num=id=>count(id==='gente-selected'?(stages.get('selecionou-lista')||0)+(stages.get('selecionou-sugestao')||0):stages.get(id.slice(6)));
- const stats={'gente-prices':'precos-visiveis','gente-form':'form-visivel','gente-grade':'grade-visivel','gente-button':'botao-visivel','gente-opened':'abriu-lista','gente-attempted':'tentou-enviar'};
+ // Uma mesma sessao pode explorar sugestoes e lista; contar escolha total uma unica vez.
+ const stats={'gente-prices':'precos-visiveis','gente-form':'form-visivel','gente-grade':'grade-visivel','gente-button':'botao-visivel','gente-opened':'abriu-lista','gente-attempted':'tentou-enviar','gente-selected':'escolheu-horario','gente-suggested':'selecionou-sugestao','gente-list-selected':'selecionou-lista'};
  for(const [id,stage] of Object.entries(stats))$(id).textContent=count(stages.get(stage)||0);
- $('gente-selected').textContent=count((stages.get('selecionou-lista')||0)+(stages.get('selecionou-sugestao')||0));
+ $('gente-error').textContent=count((stages.get('falha-consulta')||0)+(stages.get('form-indisponivel')||0));
  const all=[...rows.values()].sort((a,b)=>b.form-a.form||b.grade-a.grade);
  populateTable('gente-funnel-table',all,[
   a=>(a.grupo==='sem-grupo'?'Sem grupo':a.grupo)+' · '+a.origem,
   a=>count(a.prices),a=>count(a.form),a=>count(a.grade),a=>count(a.button),
-  a=>count(a.opened),a=>count(a.selected),a=>count(a.attempted)
+  a=>count(a.opened),a=>count(a.selected),a=>count(a.suggested),a=>count(a.listSelected),a=>count(a.errors),a=>count(a.attempted)
  ]);
 }
 

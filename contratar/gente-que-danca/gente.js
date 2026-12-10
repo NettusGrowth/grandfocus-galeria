@@ -138,6 +138,7 @@ function drawTimes(){
    b.addEventListener('click',()=>{
     if(submitting)return
     metric(expanded?'selecionou-lista':'selecionou-sugestao');
+    metricOnce('escolheu-horario');
     expandedWithoutChoice=false;
     chosen=slot.id;clearError()
     $('gente-schedule-hint').textContent='Selecionado: '+slot.inicio+' às '+slot.fim+

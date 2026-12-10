@@ -48,7 +48,7 @@ assert.ok(fada.includes('listOpenedWithoutChoice=!state.slot'),'Already selected
 assert.ok(fada.includes("more.setAttribute('aria-expanded',String(state.expanded))"),'Expose list open state for accessibility');
 assert.ok(fadaCss.includes('.gf-jardim-edition .gf-slots .gf-more-slots'),'Fada CTA needs subtle contrast');
 assert.ok(fadaHtml.includes('20261208-botao-visivel')&&fadaHtml.includes('20261208-funil-horarios2'),'Updated assets must bypass cache');
-assert.ok(metricsHtml.includes('id="slot-funnel"')&&metricsHtml.includes('20261208-funil-horarios'),'Dashboard funnel must be available');
+assert.ok(metricsHtml.includes('id="slot-funnel"')&&metricsHtml.includes('20261210-gente-funil'),'Dashboard funnel must be available');
 assert.ok(dashboard.includes("reportSlotFunnel(data?.acoes||[]"),'Dashboard must read segment data');
 assert.ok(dashboard.includes(String.raw`-(\d{8})-`) && !dashboard.includes(String.raw`-(\\d{8})-`),'Funnel must parse the 8 digit date in event details');
 for(const stage of ['botao-visivel','abriu','selecionou-lista','saiu-sem-escolha'])
@@ -59,7 +59,7 @@ const genteHtml=read('contratar/gente-que-danca/index.html');
 const genteCss=read('contratar/gente-que-danca/gente.css');
 for(const stage of ['form-visivel','grade-visivel','precos-visiveis','botao-visivel',
  'abriu-lista','selecionou-lista','selecionou-sugestao','saiu-sem-escolha',
- 'tentou-enviar','envio-erro','envio-confirmado','pagamento-'])
+ 'tentou-enviar','envio-erro','envio-confirmado','pagamento-','escolheu-horario'])
  assert.ok(gente.includes(stage),'Gente must log stage '+stage);
 assert.ok(gente.includes('IntersectionObserver'),'Gente must track viewable content');
 assert.ok(gente.includes('expandedWithoutChoice=!chosen'),'Do not count existing selections as abandonment');
@@ -69,6 +69,8 @@ assert.ok(genteCss.includes('.schedule-times .times-more[aria-expanded="true"]')
 assert.ok(tracker.includes("'formulario-visivel'")&&tracker.includes("'rolagem-'"),'All forms track reaching form and scroll');
 assert.ok(metricsHtml.includes('id="gente-funnel"')&&metricsHtml.includes('20261210-gente-funil'),'Dashboard must contain Gente funnel');
 assert.ok(dashboard.includes('reportGenteFunnel(data?.acoes||[]'),'Dashboard must render Gente funnel');
+assert.ok(dashboard.includes("'escolheu-horario':'selected'"),'Total selected sessions must not be double counted');
+assert.ok(metricsHtml.includes('id="gente-error"')&&metricsHtml.includes('id="gente-list-selected"'),'Form errors and list choices must be visible');
 new Function(gente);
 
 console.log('Formularios Grand Focus: Gente/Fada com funis de horarios, e leitura em todos os formularios.');
