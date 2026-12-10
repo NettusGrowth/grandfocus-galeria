@@ -8,6 +8,7 @@ const schema=read('supabase/sql/109_formularios_metricas_privadas.sql');
 for(const path of ['contratar/fada-natal/index.html','contratar/gente-que-danca/index.html',
  'contratar/festival-de-danca-uftm-2026/index.html','contratar/entre-estacoes/index.html']){
  assert.ok(read(path).includes('/contratar/metricas/tracker.js'),path+' missing tracker');
+ assert.ok(read(path).includes('tracker.js?v=20261210-leitura'),path+' must load updated shared tracker');
 }
 for(const path of ['contratar/fada-natal/fada.js','contratar/gente-que-danca/gente.js',
  'contratar/festival-de-danca-uftm-2026/uftm.js']){
