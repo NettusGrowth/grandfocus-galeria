@@ -51,6 +51,42 @@ function reportSlotFunnel(actions,slug){
  ]);
 }
 
+
+function reportGenteFunnel(actions,slug){
+ const root=$('gente-funnel');
+ if(!root)return;
+ const active=slug==='gente-que-danca-2026';
+ root.hidden=!active;
+ if(!active)return;
+ const stages=new Map(),rows=new Map();
+ const keys={
+  'precos-visiveis':'prices','form-visivel':'form',
+  'grade-visivel':'grade','botao-visivel':'button',
+  'abriu-lista':'opened','tentou-enviar':'attempted',
+  'selecionou-lista':'selected','selecionou-sugestao':'selected'
+ };
+ for(const a of actions){
+  if(a.tipo!=='etapa'||!String(a.detalhe||'').startsWith('gente-'))continue;
+  const stage=String(a.detalhe).slice(6);
+  if(!keys[stage])continue;
+  const n=Number(a.sessoes)||0;
+  stages.set(stage,(stages.get(stage)||0)+n);
+  const label=(a.grupo||'sem-grupo')+'|'+(a.origem||'direto');
+  if(!rows.has(label))rows.set(label,{grupo:a.grupo||'sem-grupo',origem:a.origem||'direto',prices:0,form:0,grade:0,button:0,opened:0,selected:0,attempted:0});
+  rows.get(label)[keys[stage]]+=n;
+ }
+ const num=id=>count(id==='gente-selected'?(stages.get('selecionou-lista')||0)+(stages.get('selecionou-sugestao')||0):stages.get(id.slice(6)));
+ const stats={'gente-prices':'precos-visiveis','gente-form':'form-visivel','gente-grade':'grade-visivel','gente-button':'botao-visivel','gente-opened':'abriu-lista','gente-attempted':'tentou-enviar'};
+ for(const [id,stage] of Object.entries(stats))$(id).textContent=count(stages.get(stage)||0);
+ $('gente-selected').textContent=count((stages.get('selecionou-lista')||0)+(stages.get('selecionou-sugestao')||0));
+ const all=[...rows.values()].sort((a,b)=>b.form-a.form||b.grade-a.grade);
+ populateTable('gente-funnel-table',all,[
+  a=>(a.grupo==='sem-grupo'?'Sem grupo':a.grupo)+' · '+a.origem,
+  a=>count(a.prices),a=>count(a.form),a=>count(a.grade),a=>count(a.button),
+  a=>count(a.opened),a=>count(a.selected),a=>count(a.attempted)
+ ]);
+}
+
 function reportView(data){
  const t=data?.totais||{};
  for(const [id,key] of [['views','visitas'],['sessions','sessoes'],['starts','iniciaram'],['sent','enviaram'],['checkout','checkout'],['incomplete','incompletos']])$(id).textContent=count(t[key]);
@@ -63,9 +99,10 @@ function reportView(data){
   r=>count(r.checkout),r=>count(r.incompletos),r=>elapsed(r.tempo_medio_segundos),r=>percent((Number(r.enviaram)||0)+(Number(r.checkout)||0),r.sessoes).toLocaleString('pt-BR')+'%'
  ]);
  reportSlotFunnel(data?.acoes||[],$('campaign').value);
+ reportGenteFunnel(data?.acoes||[],$('campaign').value);
  const labels={dia:'Dia selecionado',periodo:'Período escolhido',horario:'Horário selecionado',
   sem_vagas:'Sem horários livres',pacote:'Pacote escolhido',quantidade:'Quantidade de alunos',etapa:'Navegação'};
- populateTable('events-table',(data?.acoes||[]).filter(r=>!(r.tipo==='etapa'&&String(r.detalhe||'').startsWith('horarios-'))),[
+ populateTable('events-table',(data?.acoes||[]).filter(r=>!(r.tipo==='etapa'&&(String(r.detalhe||'').startsWith('horarios-')||String(r.detalhe||'').startsWith('gente-')))),[
   r=>labels[r.tipo]||r.tipo,r=>String(r.detalhe||'').replaceAll('_',' '),
   r=>(r.grupo==='sem-grupo'?'Sem grupo':r.grupo)+' · '+(r.origem||'direto'),
   r=>count(r.cliques),r=>count(r.sessoes)

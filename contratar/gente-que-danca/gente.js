@@ -6,6 +6,32 @@ const SLUG='gente-que-danca-2026'
 const $=id=>document.getElementById(id)
 let count=1,submitting=false,open=false,loading=false,chosen=null,available=[],requestSeq=0
 let expanded=false
+// Funil de horarios Gente que Danca: eventos padronizados e sem dados digitados.
+const metricSeen=new Set();
+let moreObserver=null;
+let expandedWithoutChoice=false;
+function metric(stage){window.GFMetricas?.evento('etapa','gente-'+stage);}
+function metricOnce(stage){
+ if(metricSeen.has(stage))return;
+ metricSeen.add(stage);
+ metric(stage);
+}
+function noChoice(stage){
+ if(!expandedWithoutChoice)return;
+ metric(stage);
+ expandedWithoutChoice=false;
+}
+function watchGente(selector,stage){
+ if(typeof IntersectionObserver!=='function')return;
+ const target=document.querySelector(selector);
+ if(!target)return;
+ const observer=new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting&&entry.target.getClientRects().length)){
+   metricOnce(stage);observer.disconnect();
+  }
+ },{threshold:0});
+ observer.observe(target);
+}
 // Oferta pública Natal 2026: somente 1 ou 2 bailarinos. Cadastros antigos
 // e função histórica do banco permanecem inalterados.
 const price=n=>n===2?27000:15000
@@ -71,17 +97,22 @@ async function api(action,extra={}){
  return data
 }
 function drawTimes(){
+ if(moreObserver){moreObserver.disconnect();moreObserver=null;}
  const root=$('gente-times');root.replaceChildren()
  if(loading){
   const p=document.createElement('p');p.className='hint schedule-loading'
   p.textContent='Consultando horários disponíveis...';root.append(p);return
  }
  if(!available.length){
-  if(open&&!loading)window.GFMetricas?.semVagas('2026-12-15','geral')
+  if(open&&!loading){
+   metricOnce('sem-vagas');
+   window.GFMetricas?.semVagas('2026-12-15','geral');
+  }
   const p=document.createElement('p');p.className='schedule-empty'
   p.textContent='Não há horários disponíveis para este atendimento. Fale com a Grand Focus pelo WhatsApp.'
   root.append(p);return
  }
+ metricOnce('sugestoes-carregadas');
  // O servidor é a ÚNICA fonte de disponibilidade. A grade completa é
  // visualização, nunca uma segunda lógica de ocupação.
  const ids=expanded?available.map(s=>s.id):[
@@ -106,6 +137,8 @@ function drawTimes(){
    b.setAttribute('aria-label','Início às '+slot.inicio+' e término às '+slot.fim)
    b.addEventListener('click',()=>{
     if(submitting)return
+    metric(expanded?'selecionou-lista':'selecionou-sugestao');
+    expandedWithoutChoice=false;
     chosen=slot.id;clearError()
     $('gente-schedule-hint').textContent='Selecionado: '+slot.inicio+' às '+slot.fim+
      '. Sua solicitação será enviada à Grand Focus ao concluir.'
@@ -123,8 +156,29 @@ function drawTimes(){
   more.className='times-more'
   more.textContent=expanded?'Mostrar menos horários':'Ver todos os horários'
   more.disabled=submitting
-  more.addEventListener('click',()=>{expanded=!expanded;drawTimes()})
+  more.setAttribute('aria-expanded',String(expanded))
+  more.addEventListener('click',()=>{
+   if(expanded){
+    metric('fechou-lista');
+    noChoice('fechou-sem-escolha');
+    expanded=false;
+   }else{
+    metricOnce('botao-visivel');
+    metric('abriu-lista');
+    expandedWithoutChoice=!chosen;
+    expanded=true;
+   }
+   drawTimes();
+  })
   root.append(more)
+  if(!expanded&&typeof IntersectionObserver==='function'){
+   moreObserver=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=0.5)){
+     metricOnce('botao-visivel');moreObserver?.disconnect();moreObserver=null;
+    }
+   },{threshold:0.5});
+   moreObserver.observe(more);
+  }
  }
 }
 async function loadTimes(silent=false){
@@ -135,6 +189,8 @@ async function loadTimes(silent=false){
   if(seq!==requestSeq)return
   open=data?.disponivel===true
   available=Array.isArray(data?.horarios)?data.horarios:[]
+  if(open)metricOnce('form-publicado');
+  else metricOnce('form-indisponivel');
   if(chosen&&!available.some(x=>x.id===chosen)){
    chosen=null
    $('gente-schedule-hint').textContent='Esse horário ficou indisponível. Escolha outro livre.'
@@ -143,6 +199,7 @@ async function loadTimes(silent=false){
   $('gente-form').hidden=!open
  }catch(e){
   if(seq!==requestSeq)return
+  metricOnce('falha-consulta');
   if(!silent||!open){
    $('closed').hidden=false
    $('closed').textContent='Não foi possível consultar a agenda. Atualize a página ou entre em contato com a Grand Focus.'
@@ -178,16 +235,20 @@ function validate(){
 }
 async function send(ev){
  ev.preventDefault();if(submitting)return
+ metric('tentou-enviar');
  clearError()
  if(!open){alertField(null,'As inscrições não estão disponíveis neste momento.');return}
  if($('website').value.trim())return
- const data=validate();if(!data)return
+ const data=validate();
+ if(!data){metric('envio-invalido');return}
+ metric('envio-validado');
  submitting=true
  const button=$('submit');button.disabled=true;button.textContent='Registrando horário...'
  drawTimes()
  try{
   const result=await api('gente_inscrever',{...data,idempotencia:token(),aceite:true,company_website:''})
   window.GFMetricas?.enviado()
+  metricOnce('envio-confirmado');
   sessionStorage.removeItem('gf_gente_submission_id')
   $('gente-form').hidden=true
   $('reference').textContent=result.codigo
@@ -198,6 +259,7 @@ async function send(ev){
   $('success').hidden=false
   $('success').scrollIntoView({block:'start',behavior:'smooth'})
  }catch(error){
+  metric('envio-erro');
   if(error.name==='TimeoutError'){
    alertField(null,'A conexão demorou. Confira com a Grand Focus antes de tentar novamente.')
   }else if(error.status===409){
@@ -214,6 +276,7 @@ document.querySelectorAll('[data-count]').forEach(btn=>btn.addEventListener('cli
  if(submitting)return
  const n=Number(btn.dataset.count)
  if(![1,2].includes(n)||n===count)return
+ if(expanded)noChoice('mudou-sem-escolha');
  count=n;chosen=null;expanded=false
  $('gente-schedule-hint').textContent=count===2
   ?'Escolha um início para os dois bailarinos. O sistema reservará 30 minutos consecutivos.'
@@ -221,6 +284,16 @@ document.querySelectorAll('[data-count]').forEach(btn=>btn.addEventListener('cli
  draw();clearError();void loadTimes()
 }))
 $('gente-form').addEventListener('submit',send)
+document.querySelectorAll('input[name="preferencia"]').forEach(input=>
+ input.addEventListener('change',()=>metric('pagamento-'+(input.value==='pix'?'pix':'credito'))))
+watchGente('.price-cards','precos-visiveis');
+watchGente('#gente-form','form-visivel');
+watchGente('#gente-schedule-question','grade-visivel');
+for(const step of document.querySelectorAll('#gente-form [data-step]'))
+ watchGente('#gente-form [data-step="'+step.dataset.step+'"]','secao-'+step.dataset.step);
+window.addEventListener('pagehide',()=>{
+ if(expanded)noChoice('saiu-sem-escolha');
+});
 $('whatsapp').addEventListener('input',event=>{
  const field=event.currentTarget
  field.value=maskWhatsapp(field.value)

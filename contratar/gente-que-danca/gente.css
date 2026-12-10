@@ -279,3 +279,21 @@ footer{border-top:1px solid #a37e52}
 .christmas-badge span{font-size:16px;line-height:1}
 .hero-tagline span[aria-hidden="true"]{margin-left:3px;font-style:normal}
 @media(max-width:355px){.christmas-badge{font-size:11px;padding:6px 11px}}
+
+
+/* Mesmo destaque discreto dos demais formularios Grand Focus. */
+.schedule-times .times-more{
+ min-height:49px;
+ background:linear-gradient(115deg,#fff9ee,#faf0e2);
+ border:1px solid #c8a67b;
+ color:#4b0416;
+ font-weight:750;
+ box-shadow:0 2px 9px rgba(75,4,22,.07);
+}
+.schedule-times .times-more::after{content:'▾';margin-left:9px;font-size:15px}
+.schedule-times .times-more[aria-expanded="true"]::after{content:'▴'}
+.schedule-times .times-more:not(:disabled):hover{
+ background:#fff3df;border-color:#a98556;box-shadow:0 3px 12px rgba(75,4,22,.11)
+}
+.schedule-times .times-more:focus-visible{outline:3px solid #a98556;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.schedule-times .times-more{transition:none!important}}

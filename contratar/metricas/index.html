@@ -4,7 +4,7 @@
 <title>Métricas de formulários | Grand Focus</title>
 <link rel="icon" type="image/png" href="/assets/logo-icone.png">
 <link rel="stylesheet" href="/contratar/metricas/metricas.css?v=20261206-v2">
-<script type="module" src="/contratar/metricas/metricas.js?v=20261208-funil-horarios"></script></head>
+<script type="module" src="/contratar/metricas/metricas.js?v=20261210-gente-funil"></script></head>
 <body><header class="top"><div><p class="eyebrow">GRAND FOCUS · ADMINISTRAÇÃO</p><h1>Métricas dos formulários</h1><p>Entenda de onde vêm as visitas e em qual etapa elas param.</p></div>
 <a class="toplink" href="/contratar/admin/">← Voltar às campanhas</a></header>
 <main>
@@ -41,11 +41,25 @@
 <tbody id="slot-table"></tbody></table></div>
 <p class="note">As métricas desta etapa começam a partir da nova publicação e contam interações por dia/período, não pessoas únicas. “Botão na tela” significa que o controle entrou na área visível do navegador, não que alguém o leu. “Saída sem escolha” não prova desistência: inclui fechar a lista, mudar de período ou sair da página com a lista aberta.</p>
 </section>
+<section id="gente-funnel" class="sheet" hidden aria-labelledby="gente-funnel-heading">
+<div class="heading"><div><p class="eyebrow">JORNADA DOS VISITANTES · GENTE QUE DANÇA</p><h2 id="gente-funnel-heading">Até onde as pessoas chegam?</h2></div></div>
+<div class="stats slot-stats">
+<div><span>Preços vistos</span><strong id="gente-prices">—</strong><small>Seção na área visível</small></div>
+<div><span>Formulário visto</span><strong id="gente-form">—</strong><small>Alcançaram o formulário</small></div>
+<div><span>Horários vistos</span><strong id="gente-grade">—</strong><small>Chegaram à escolha</small></div>
+<div><span>Botão na tela</span><strong id="gente-button">—</strong><small>Ver todos os horários</small></div>
+<div><span>Lista aberta</span><strong id="gente-opened">—</strong><small>Clicaram em Ver todos</small></div>
+<div><span>Horário selecionado</span><strong id="gente-selected">—</strong><small>Sugestão ou lista completa</small></div>
+<div><span>Envio tentado</span><strong id="gente-attempted">—</strong><small>Toques no botão de envio</small></div>
+</div>
+<div class="scroll"><table><thead><tr><th>Grupo / origem</th><th>Preços</th><th>Formulário</th><th>Horários</th><th>Botão</th><th>Abriram</th><th>Escolheram</th><th>Tentaram enviar</th></tr></thead><tbody id="gente-funnel-table"></tbody></table></div>
+<p class="note">As etapas passam a ser medidas a partir desta atualização. Cada coluna conta sessões, não pessoas identificadas. “Visível” significa que a seção entrou na tela, não que foi lida. O formulário só aparece ao cliente após a confirmação de disponibilidade pelo sistema.</p>
+</section>
 <section class="sheet"><div class="heading"><div><p class="eyebrow">INTERAÇÕES</p><h2>O que os visitantes clicaram</h2></div></div>
 <div class="scroll"><table><thead><tr><th>Ação</th><th>Opção</th><th>Grupo / origem</th><th>Cliques</th><th>Sessões</th></tr></thead><tbody id="events-table"></tbody></table></div>
 <p class="note">Cliques em sábado/domingo, manhã/tarde, quantidades e horários são registrados sem armazenar dados pessoais. “Sem vagas” indica quem chegou a uma escolha sem disponibilidade.</p></section>
 <section class="sheet"><div class="heading"><div><p class="eyebrow">DISTRIBUIÇÃO</p><h2>Links diferentes para cada grupo</h2></div></div>
-<p>Escreva os nomes dos grupos separados por vírgula ou uma linha por grupo. Cada link leva ao mesmo formulário, com identificação da origem. Não coloque nomes de pessoas.</p>
+<p>Escreva os nomes dos grupos separados por vírgula ou uma linha por grupo. Para comparar imagem e mensagem, crie identificadores separados, como gente-imagem-10dez e gente-texto-10dez. Cada link leva ao mesmo formulário, sem identificar visitantes individualmente. Não coloque nomes de pessoas.</p>
 <label for="group-names">Grupos do WhatsApp</label>
 <textarea id="group-names" rows="3" placeholder="grupo-1, grupo-2, grupo-3, grupo-4, grupo-5"></textarea>
 <div class="actions"><button id="generate" type="button">Gerar links</button><button id="copy-all" type="button" disabled>Copiar todos os links</button></div>

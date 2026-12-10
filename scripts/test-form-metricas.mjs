@@ -33,7 +33,7 @@ for(const path of ['contratar/fada-natal/fada.js','contratar/gente-que-danca/gen
 }
 for(const [path,version] of [
  ['contratar/fada-natal/index.html','20261208-funil-horarios2'],
- ['contratar/gente-que-danca/index.html','20261207-botao-horarios']
+ ['contratar/gente-que-danca/index.html','20261210-metricas-funil']
 ]){
  assert.ok(read(path).includes(version),path+' must reload updated script');
 }
@@ -53,4 +53,22 @@ assert.ok(dashboard.includes("reportSlotFunnel(data?.acoes||[]"),'Dashboard must
 assert.ok(dashboard.includes(String.raw`-(\d{8})-`) && !dashboard.includes(String.raw`-(\\d{8})-`),'Funnel must parse the 8 digit date in event details');
 for(const stage of ['botao-visivel','abriu','selecionou-lista','saiu-sem-escolha'])
  assert.ok(dashboard.includes(stage),'Dashboard must report '+stage);
-console.log('Formularios Grand Focus: links por grupo, privacidade, eventos e funil de horarios configurados.');
+
+const gente=read('contratar/gente-que-danca/gente.js');
+const genteHtml=read('contratar/gente-que-danca/index.html');
+const genteCss=read('contratar/gente-que-danca/gente.css');
+for(const stage of ['form-visivel','grade-visivel','precos-visiveis','botao-visivel',
+ 'abriu-lista','selecionou-lista','selecionou-sugestao','saiu-sem-escolha',
+ 'tentou-enviar','envio-erro','envio-confirmado','pagamento-'])
+ assert.ok(gente.includes(stage),'Gente must log stage '+stage);
+assert.ok(gente.includes('IntersectionObserver'),'Gente must track viewable content');
+assert.ok(gente.includes('expandedWithoutChoice=!chosen'),'Do not count existing selections as abandonment');
+assert.ok(gente.includes('window.GFMetricas?.enviado()'),'Keep confirmed signups');
+assert.ok(genteHtml.includes('gente.js?v=20261210-metricas-funil')&&genteHtml.includes('tracker.js?v=20261210-leitura'),'Ensure cache refresh');
+assert.ok(genteCss.includes('.schedule-times .times-more[aria-expanded="true"]'),'Gente button keeps visible state');
+assert.ok(tracker.includes("'formulario-visivel'")&&tracker.includes("'rolagem-'"),'All forms track reaching form and scroll');
+assert.ok(metricsHtml.includes('id="gente-funnel"')&&metricsHtml.includes('20261210-gente-funil'),'Dashboard must contain Gente funnel');
+assert.ok(dashboard.includes('reportGenteFunnel(data?.acoes||[]'),'Dashboard must render Gente funnel');
+new Function(gente);
+
+console.log('Formularios Grand Focus: Gente/Fada com funis de horarios, e leitura em todos os formularios.');

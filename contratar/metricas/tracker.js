@@ -78,6 +78,40 @@ window.GFMetricas=Object.freeze({
  semVagas:(dia,periodo)=>once('sem_vagas',String(dia||'geral')+'_'+String(periodo||'geral'))
 });
 registrar('visita');
+
+// Primeira-parte: profundidade de leitura e elementos que realmente apareceram na tela.
+// Nunca registramos nome, telefone, texto, rolagem exata ou identificador pessoal.
+const maxDocumentScroll=()=>Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+let scrollQueued=false;
+function checkScrollDepth(){
+ scrollQueued=false;
+ const total=maxDocumentScroll();
+ if(total<150)return;
+ const viewed=Math.min(100,Math.floor(100*window.scrollY/total));
+ for(const threshold of [25,50,75,90])if(viewed>=threshold)once('etapa','rolagem-'+threshold);
+}
+window.addEventListener('scroll',()=>{
+ if(scrollQueued)return;
+ scrollQueued=true;
+ if(typeof requestAnimationFrame==='function')requestAnimationFrame(checkScrollDepth);
+ else checkScrollDepth();
+},{passive:true});
+function observeExposure(selector,stage){
+ if(typeof IntersectionObserver!=='function')return;
+ const el=document.querySelector(selector);
+ if(!el)return;
+ const observer=new IntersectionObserver(entries=>{
+  if(entries.some(e=>e.isIntersecting && e.target.getClientRects().length)){
+   once('etapa',stage);
+   observer.disconnect();
+  }
+ },{threshold:0});
+ observer.observe(el);
+}
+observeExposure('#gente-form, #gf-fada-form, #uftm-form, #contract-form','formulario-visivel');
+observeExposure('.price-cards, .gf-pricing, .gf-price-cards','precos-visiveis');
+observeExposure('#gente-schedule-question, #gf-time-block','horarios-visiveis');
+
 // Tempo ativo aproximado, sem registrar teclas, texto, rolagem ou identidade.
 let last=Date.now(),active=true,lastActivity=Date.now(),buffer=0;
 function activeNow(){return !document.hidden&&document.hasFocus()&&Date.now()-lastActivity<60000;}
