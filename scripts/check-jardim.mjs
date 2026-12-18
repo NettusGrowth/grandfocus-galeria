@@ -118,6 +118,6 @@ for(const file of ['index.html','fada.css','fada.js']){
 const built=read('dist/'+base+'index.html');
 assert.equal(built,html,'Deployment HTML differs from validated source');
 assert.equal(read('dist/'+base+'fada.js'),js,'Booking logic changed during the build');
-assert.ok(html.includes('Av. José Pereira Lopes, 252')&&!html.includes('Ibaté'),'Form location not updated');
+assert.ok(html.includes('Av. José Pereira Lopes, 252')&&!html.includes('Ibaté')&&!html.includes('Em um cenário inspirado em um Jardim Encantado'),'Form location and photography description not updated');
 assert.ok(!html.includes('data-day="2026-12-12"'),'Historic booking date must not appear as new registration');
 console.log('PASS Fada 19/12 Teatro La Salle: date, 15-minute booking flow, prices, legacy contracts and legal links validated.');
