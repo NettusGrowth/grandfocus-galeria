@@ -94,8 +94,8 @@ if(current!==SLUG){
     const inicio=$('gf-natal-start').value
     const fim=$('gf-natal-end').value
     const duracao=Number($('gf-natal-duration').value)
-    if(!inicio||!fim||inicio>=fim||!Number.isInteger(duracao)||duracao<5||duracao>90){
-      message('Informe horários válidos e a duração de 5 a 90 minutos.',true);return
+    if(!inicio||!fim||inicio>=fim||duracao!==15){
+      message('Informe horários válidos com duração de 15 minutos.',true);return
     }
     const button=$('gf-natal-build-button')
     button.disabled=true
