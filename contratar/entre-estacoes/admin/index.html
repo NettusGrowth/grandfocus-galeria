@@ -292,11 +292,11 @@
             <input type="time" id="gf-natal-end" required>
           </label>
           <label>Duração de cada família
-            <input type="number" id="gf-natal-duration" min="5" max="90" step="5" placeholder="Em minutos" required>
+            <input type="number" id="gf-natal-duration" min="15" max="15" step="15" value="15" readonly required>
           </label>
           <button type="submit" class="btn btn-primary" id="gf-natal-build-button">Criar horários</button>
         </form>
-        <p class="gf-natal-hint">Exemplo: se você escolher 14h às 16h com duração de 20 minutos, o sistema oferece 14h, 14h20, 14h40 e assim por diante. O intervalo final não ultrapassa o horário de término. Nada será criado sem você preencher os horários.</p>
+        <p class="gf-natal-hint">Agenda de 19/12: sessões de 15 minutos das 8h30 às 11h e das 17h30 às 18h30. Novos horários só podem ser adicionados dentro dessas janelas, sem alterar reservas anteriores.</p>
         <div class="gf-natal-toolbar">
           <strong>Horários cadastrados</strong>
           <button type="button" class="btn btn-secondary" id="gf-natal-refresh">Atualizar vagas</button>
