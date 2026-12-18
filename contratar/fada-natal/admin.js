@@ -43,14 +43,14 @@ if(current!==SLUG){
     const root=$('gf-natal-slots-admin');root.replaceChildren()
     const list=Array.isArray(data.horarios)?data.horarios:[]
     if(!list.length){
-      root.append(el('p','gf-natal-empty','Nenhum horário cadastrado. Defina acima o início, o fim e a duração das sessões dos dias 12 e 13.'))
+      root.append(el('p','gf-natal-empty','Nenhum horário cadastrado. Defina acima o início, o fim e a duração das sessões do dia 19.'))
       return
     }
-    for(const day of ['2026-12-12','2026-12-13']){
+    for(const day of ['2026-12-19']){
       const slots=list.filter(x=>x.dia===day)
       if(!slots.length)continue
       const box=el('section','gf-natal-day-group')
-      box.append(el('h3','',day==='2026-12-12'?'Sábado, 12 de dezembro':'Domingo, 13 de dezembro'))
+      box.append(el('h3','','Sábado, 19 de dezembro'))
       const area=el('div','gf-natal-chip-list')
       for(const slot of slots){
         const remaining=Number(slot.disponiveis)||0
