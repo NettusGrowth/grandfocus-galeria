@@ -18,7 +18,7 @@ const canonical='https://galeria.grandfocus.com.br/contratar/jardim-encantado-fa
 for(const [property, expected] of [
  ['og:type', 'website'],
  ['og:site_name', 'Grand Focus Fotografia'],
- ['og:title', 'Jardim Encantado 2026 | Grand Focus × Fada Açucarada'],
+ ['og:title', 'Ensaio no Teatro La Salle · 19/12 | Grand Focus × Fada Açucarada'],
  ['og:url', canonical],
  ['og:image', 'https://galeria.grandfocus.com.br/assets/logo-icone.png?v=20261123-jardim']
 ]){
@@ -27,7 +27,7 @@ for(const [property, expected] of [
  assert.equal(html.split('property="'+property+'"').length-1,1,'Duplicate social tag: '+property);
 }
 assert.ok(html.includes('<link rel="canonical" href="'+canonical+'">'),'Canonical URL missing');
-assert.ok(html.includes('property="og:description" content="Uma experiência especial de fotografia de dança em Ibaté'),'WhatsApp description missing');
+assert.ok(html.includes('property="og:description" content="Ensaio especial da Fada Açucarada no Teatro La Salle'),'WhatsApp description missing');
 assert.ok(html.includes('name="twitter:card" content="summary"'),'Twitter card missing');
 assert.ok(fs.existsSync('dist/assets/logo-icone.png'),'Social share brand image is not available in deployment');
 assert.ok(!html.slice(0,html.indexOf('</head>')).includes('Ensaio de Natal'),'Stale Christmas preview in metadata');
@@ -38,8 +38,8 @@ for(const name of names){
  assert.equal(routes[i].destination,'/contratar/fada-natal/index.html');
 }
 for(const phrase of [
- 'Jardim Encantado 2026',
- 'Onde a magia da dança floresce.',
+ 'Fada Açucarada',
+ 'Sua dança merece ser lembrada.',
  'MEMÓRIAS QUE FLORESCEM',
  'Edição especial de dança',
  'Nesta experiência, serão utilizados os figurinos do espetáculo, que os bailarinos receberão da Escola Fada Açucarada.',
@@ -65,8 +65,7 @@ for(const preserved of [
  'id="gf-whatsapp"',
  'id="gf-success"',
  'id="gf-payment-preference"',
- 'data-day="2026-12-12"',
- 'data-day="2026-12-13"',
+ 'data-day="2026-12-19"',
  'name="pagamento"',
  'value="ja_paguei"',
  'value="a_pagar"'
@@ -93,23 +92,23 @@ assert.ok(css.includes('.gf-jardim-edition .gf-hero'),'Garden style missing');
 assert.ok(html.includes('gf-garden-illustration'),'Garden illustration missing');
 assert.ok(!html.includes('<img src="data:image/'),'Do not present generated scenery photos as real');
 
-const terms=read(base+'termos-jardim-encantado-v3.html');
+const terms=read(base+'termos-fada-la-salle-2026.html');
 const priorTerms=read(base+'termos-jardim-encantado-v2.html');
 const privacy=read(base+'privacidade-jardim-encantado.html');
 for(const f of ['termos','privacidade']){
- const p=base+f+'-jardim-encantado'+(f==='termos'?'-v3':'')+'.html';
+ const p=base+(f==='termos'?'termos-fada-la-salle-2026.html':'privacidade-jardim-encantado.html');
  assert.ok(html.includes('href="/'+p+'"'),'New legal document must be linked: '+f);
  assert.ok(fs.existsSync('dist/'+p),'New legal document missing from deployment: '+f);
  assert.ok(fs.existsSync(base+f+'.html'),'Legacy legal agreement must remain untouched: '+f);
 }
-assert.ok(terms.includes('2026-12-07-jardim-v3'),'New terms version missing');
-assert.ok(terms.includes('Domingo, 13 de dezembro de 2026: 8h às 12h45 e 13h às 17h45'),'Sunday expanded schedule missing from terms');
+assert.ok(terms.includes('2026-12-18-la-salle-v1'),'New terms version missing');
+assert.ok(terms.includes('19 de dezembro de 2026: das 8h30 às 11h e das 17h30 às 18h30'),'Teatro La Salle schedule missing from terms');
 assert.ok(priorTerms.includes('2026-11-23-jardim-v2')&&priorTerms.includes('Domingo, 13 de dezembro de 2026: 9h às 12h45'),'Previous accepted terms must remain available and unmodified');
-assert.ok(html.includes('<div><small>DOMINGO</small><strong>8h às 12h45 e 13h às 17h45</strong></div>'),'Sunday schedule missing from form');
-assert.ok(js.includes('btn.hidden=false')&&!js.includes("if(nextDay==='2026-12-13'&&state.period==='afternoon')"),'Sunday afternoon must be visible and selectable');
-assert.ok(fs.existsSync('dist/'+base+'termos-jardim-encantado-v3.txt'),'Updated text terms must be deployed');
-assert.ok(terms.includes('sem exigência de novo cadastro ou novo pagamento'),'Prior family rights not stated');
-assert.ok(terms.includes('R$ 285,00')&&terms.includes('10 dias corridos'),'New terms altered prices or deadline');
+assert.ok(html.includes('<div><small>FIM DA TARDE</small><strong>17h30 às 18h30</strong></div>'),'Evening schedule missing from form');
+assert.ok(js.includes('btn.hidden=false')&&js.includes('day:"2026-12-19"'),'19/12 morning and evening must be available');
+assert.ok(fs.existsSync('dist/'+base+'termos-fada-la-salle-2026.txt'),'Updated text terms must be deployed');
+assert.ok(terms.includes('Agendamentos e contratos anteriores de 12 e 13 de dezembro seguem preservados'),'Prior family rights not stated');
+assert.ok(terms.includes('R$ 285,00')&&terms.includes('10 dias corridos')&&terms.includes('Teatro La Salle'),'New terms altered prices, venue or deadline');
 assert.ok(privacy.includes('Crianças e adolescentes')&&privacy.includes('Seus direitos'),'Privacy protections missing');
 assert.ok(privacy.includes('acesso às fotografias da sessão pela Galeria Grand Focus é vitalício'),'Gallery access clause missing');
 
@@ -119,4 +118,6 @@ for(const file of ['index.html','fada.css','fada.js']){
 const built=read('dist/'+base+'index.html');
 assert.equal(built,html,'Deployment HTML differs from validated source');
 assert.equal(read('dist/'+base+'fada.js'),js,'Booking logic changed during the build');
-console.log('PASS Jardim Encantado: routes share same form, protected prices and booking logic, historic terms retained, legal links and design validated.');
+assert.ok(html.includes('Av. José Pereira Lopes, 252')&&!html.includes('Ibaté'),'Form location not updated');
+assert.ok(!html.includes('data-day="2026-12-12"'),'Historic booking date must not appear as new registration');
+console.log('PASS Fada 19/12 Teatro La Salle: date, 15-minute booking flow, prices, legacy contracts and legal links validated.');
