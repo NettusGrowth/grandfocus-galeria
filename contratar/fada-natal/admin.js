@@ -43,14 +43,14 @@ if(current!==SLUG){
     const root=$('gf-natal-slots-admin');root.replaceChildren()
     const list=Array.isArray(data.horarios)?data.horarios:[]
     if(!list.length){
-      root.append(el('p','gf-natal-empty','Nenhum horário cadastrado. Defina acima o início, o fim e a duração das sessões dos dias 12 e 13.'))
+      root.append(el('p','gf-natal-empty','Nenhum horário cadastrado. Defina acima o início, o fim e a duração das sessões do dia 19.'))
       return
     }
-    for(const day of ['2026-12-12','2026-12-13']){
+    for(const day of ['2026-12-19']){
       const slots=list.filter(x=>x.dia===day)
       if(!slots.length)continue
       const box=el('section','gf-natal-day-group')
-      box.append(el('h3','',day==='2026-12-12'?'Sábado, 12 de dezembro':'Domingo, 13 de dezembro'))
+      box.append(el('h3','','Sábado, 19 de dezembro'))
       const area=el('div','gf-natal-chip-list')
       for(const slot of slots){
         const remaining=Number(slot.disponiveis)||0
@@ -94,8 +94,8 @@ if(current!==SLUG){
     const inicio=$('gf-natal-start').value
     const fim=$('gf-natal-end').value
     const duracao=Number($('gf-natal-duration').value)
-    if(!inicio||!fim||inicio>=fim||!Number.isInteger(duracao)||duracao<5||duracao>90){
-      message('Informe horários válidos e a duração de 5 a 90 minutos.',true);return
+    if(!inicio||!fim||inicio>=fim||duracao!==15){
+      message('Informe horários válidos com duração de 15 minutos.',true);return
     }
     const button=$('gf-natal-build-button')
     button.disabled=true

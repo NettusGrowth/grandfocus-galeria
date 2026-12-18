@@ -7,7 +7,7 @@ const SUPABASE_URL='https://selnsjtumkxjrtnqofqx.supabase.co'
 const PUBLIC_KEY='sb_publishable_a_yXSwHeOJNSw39UZsh4GQ_7SepV9i0'
 const preview=new URLSearchParams(location.search).get('preview')==='1'
 const prices=Object.freeze({1:8000,2:14500,3:21500,4:28500})
-const state={day:null,count:1,period:null,slot:null,slots:[],expanded:false,loading:false,submitting:false,requestSeq:0}
+const state={day:"2026-12-19",count:1,period:null,slot:null,slots:[],expanded:false,loading:false,submitting:false,requestSeq:0}
 const $=id=>document.getElementById(id)
 
 // Indicadores apenas de navegacao: nenhum nome, telefone ou campo do cliente e enviado.
@@ -100,7 +100,7 @@ function renderRecap(){
  if(!selected)return
  const p=document.createElement('p')
  p.textContent=(state.count===1?'1 aluno':state.count+' alunos')+' · '+
-  (selected.dia==='2026-12-12'?'Sáb., 12/12':'Dom., 13/12')+
+  'Sáb., 19/12'+
   ' às '+selected.inicio+' · '+money(prices[state.count])
  root.append(p)
 }
@@ -119,7 +119,7 @@ function renderSlots(){
   if(!all.length){
    if(state.day&&state.period&&!state.loading)window.GFMetricas?.semVagas(state.day,state.period)
    const p=document.createElement('p');p.className='gf-slots-empty'
-   p.textContent='Sem horários livres neste período. Experimente outro dia.'
+   p.textContent='Sem horários livres neste período. Experimente o outro período.'
    root.append(p)
   }
   const ids=all.length?[
