@@ -120,7 +120,7 @@ function folderName(p){return String(p?.nome||'Pasta').replace(/\s*[—–-]\s*P
   $('dialog').hidden=true;$('lightbox').hidden=true;$('content').hidden=false;$('page-header').hidden=false;
 }
   function renderFolders(){
-  showList();$('page-title').textContent='Sugestões de posts';$('page-description').textContent=state.isAdmin?'Organize as sugestões em pastas por escola, evento ou cliente.':'Escolha a pasta para ver os posts preparados para você.';
+  showList();$('page-title').textContent='Sugestões de posts';$('page-description').textContent=state.isAdmin?'Organize as sugestões em pastas por escola, evento ou cliente.':'Escolha uma pasta para explorar as ideias de conteúdo preparadas para você.';
   $('back-folders').hidden=true;$('posts').hidden=true;$('folders').hidden=false;
   $('page-actions').innerHTML=state.isAdmin?btn('+ Nova pasta','primary','new-folder'):'';
   if($('new-folder'))$('new-folder').onclick=()=>run(openNewFolder);
@@ -129,7 +129,7 @@ function folderName(p){return String(p?.nome||'Pasta').replace(/\s*[—–-]\s*P
 }
   function renderFolderHeader(){
   const project=state.projects.find(p=>p.id===state.projectId);if(!project)return;
-  showList();$('back-folders').hidden=false;$('page-title').textContent=folderName(project);$('page-description').textContent=state.isAdmin?'Adicione os posts sugeridos e libere quando estiverem prontos.':'Toque em uma sugestão para ver as fotos, a legenda e quem marcar.';
+  showList();$('back-folders').hidden=false;$('page-title').textContent=folderName(project);$('page-description').textContent=state.isAdmin?'Adicione os posts sugeridos e libere quando estiverem prontos.':'Toque em uma sugestão para conferir as fotos, a ideia de legenda e as possíveis marcações.';
   $('folders').hidden=true;$('posts').hidden=false;
   $('page-actions').innerHTML=state.isAdmin?btn('Acessos','subtle','folder-access')+btn('+ Novo post','primary','new-post'):'';
   if($('folder-access'))$('folder-access').onclick=()=>run(()=>manageProject(project.id));if($('new-post'))$('new-post').onclick=()=>run(()=>openEditor(null));
@@ -263,7 +263,7 @@ function closeLightbox(){
   function renderLightbox(){
   const l=state.lightbox;if(!l)return;const seq=++l.seq,p=l.photos[l.index],img=$('lightbox-img');img.removeAttribute('src');img.alt='Carregando fotografia';
   $('lightbox-prev').disabled=l.index===0;$('lightbox-next').disabled=l.index===l.photos.length-1;
-  $('lightbox-label').textContent=`${l.index+1} de ${l.photos.length}${p.id===l.coverId?' · Capa':''}${p.nome_original?' · '+p.nome_original:''}`;
+  $('lightbox-label').textContent=`${l.index+1} de ${l.photos.length}${p.id===l.coverId?' · Capa sugerida':''}${p.nome_original?' · '+p.nome_original:''}`;
   const options=l.original?[p.storage_path,p.thumb_path]:[p.thumb_path||p.storage_path];
   run(async()=>{let url=null;for(const path of [...new Set(options.filter(Boolean))]){url=await signedUrl(path);if(url)break;}if(state.lightbox!==l||l.seq!==seq)return;if(url){img.src=url;img.alt='Fotografia ampliada';}else img.alt='Fotografia indisponível para este acesso';});
 }
@@ -272,15 +272,15 @@ function closeLightbox(){
   const links=(state.links.get(id)||[]).slice().sort((a,b)=>a.ordem-b.ordem),photos=await visiblePhotos(links.map(x=>x.foto_id)),map=new Map(photos.map(p=>[p.id,p]));
   const ordered=links.map(l=>map.get(l.foto_id)).filter(Boolean),available=isAvailable(pub),coverId=pub.capa_foto_id||ordered[0]?.id;
   const full=[pub.legenda,pub.hashtags,pub.creditos?'Fotos: '+pub.creditos:''].filter(Boolean).join('\n\n');
-  const content=`<section class="detail-section"><div class="section-head"><h3>Legenda sugerida</h3>${btn('Copiar legenda','primary','copy-caption')}</div><div class="caption-text" id="caption-text">${esc(full||'Legenda em preparação.')}</div></section>
-    <section class="detail-section"><div class="detail-meta"><div class="meta-block"><small>Onde publicar</small><p>${esc(TARGET_NAMES[pub.perfil_destino]||'Instagram')}</p></div><div class="meta-block"><small>Colaboradores</small><p>${esc(pub.colaboradores||'Não há colaboradores indicados.')}</p></div><div class="meta-block"><small>Perfis para marcar</small><p>${esc(pub.orientacao_imagens||'Nenhum perfil indicado.')}</p></div>${pub.orientacao_capa?`<div class="meta-block"><small>Orientação da capa</small><p>${esc(pub.orientacao_capa)}</p></div>`:''}</div></section>
+  const content=`<section class="detail-section"><div class="section-head"><h3>Sugestão de legenda</h3>${btn('Copiar legenda','primary','copy-caption')}</div><p class="hint" style="margin-bottom:10px">Fique à vontade para adaptar a legenda e as sugestões ao seu estilo.</p><div class="caption-text" id="caption-text">${esc(full||'Sugestão de legenda em preparação.')}</div></section>
+    <section class="detail-section"><div class="detail-meta"><div class="meta-block"><small>Perfil sugerido</small><p>${esc(TARGET_NAMES[pub.perfil_destino]||'Instagram')}</p></div><div class="meta-block"><small>Colaborações sugeridas</small><p>${esc(pub.colaboradores||'Nenhuma colaboração sugerida.')}</p></div><div class="meta-block"><small>Marcações sugeridas</small><p>${esc(pub.orientacao_imagens||'Nenhuma marcação sugerida.')}</p></div>${pub.orientacao_capa?`<div class="meta-block"><small>Sugestão de capa</small><p>${esc(pub.orientacao_capa)}</p></div>`:''}</div></section>
     <section class="detail-section"><div class="section-head"><h3>Fotos sugeridas (${ordered.length})</h3>${available&&ordered.length&&ordered.length<=30?btn('Baixar todas','subtle','detail-zip'):''}</div>${ordered.length?'<p class="hint" style="margin-bottom:10px">Toque para ampliar. A ordem abaixo é a sugestão para o post.</p>':''}<div id="detail-photo-viewer" class="photo-viewer"></div><div class="toolbar" id="detail-more"></div>${links.length>ordered.length?'<p class="hint">Algumas fotos não estão disponíveis para este acesso.</p>':''}</section>`;
   modal(pub.titulo,content,state.isAdmin?btn('Editar post','subtle','detail-edit'):'',()=>state.isAdmin?openEditor(pub):closeModal());
   $('copy-caption').disabled=!String(pub.legenda||'').trim();$('copy-caption').onclick=()=>run(async()=>{if(!pub.legenda)throw Error('A legenda ainda não foi preenchida.');await navigator.clipboard.writeText(full);notice('Legenda copiada!','success');});
   if($('detail-edit'))$('detail-edit').onclick=()=>run(()=>openEditor(pub));
   if($('detail-zip'))$('detail-zip').onclick=()=>run(()=>downloadZip(ordered,pub.titulo));
   let offset=0;
-  const add=()=>{const part=ordered.slice(offset,offset+24),start=offset;offset+=part.length;const wrap=$('detail-photo-viewer');wrap.insertAdjacentHTML('beforeend',part.map((f,i)=>`<figure>${f.id===coverId?'<span class="cover-label">Capa</span>':''}<button class="photo-open" data-preview-index="${start+i}" aria-label="Ampliar foto ${start+i+1}"><img data-photo-path="${esc(f.thumb_path||f.storage_path)}" alt="Foto ${start+i+1}" loading="lazy"></button><figcaption><span>${start+i+1} de ${ordered.length}</span>${available?`<button type="button" class="btn tiny" data-download="${esc(f.id)}">Baixar</button>`:''}</figcaption></figure>`).join(''));hydrateImages(wrap);
+  const add=()=>{const part=ordered.slice(offset,offset+24),start=offset;offset+=part.length;const wrap=$('detail-photo-viewer');wrap.insertAdjacentHTML('beforeend',part.map((f,i)=>`<figure>${f.id===coverId?'<span class="cover-label">Capa sugerida</span>':''}<button class="photo-open" data-preview-index="${start+i}" aria-label="Ampliar foto ${start+i+1}"><img data-photo-path="${esc(f.thumb_path||f.storage_path)}" alt="Foto ${start+i+1}" loading="lazy"></button><figcaption><span>${start+i+1} de ${ordered.length}</span>${available?`<button type="button" class="btn tiny" data-download="${esc(f.id)}">Baixar</button>`:''}</figcaption></figure>`).join(''));hydrateImages(wrap);
     wrap.querySelectorAll('[data-preview-index]').forEach(b=>b.onclick=()=>showLightbox(ordered,Number(b.dataset.previewIndex),available,coverId));wrap.querySelectorAll('[data-download]').forEach(b=>b.onclick=()=>run(()=>downloadSingle(map.get(b.dataset.download))));
     $('detail-more').innerHTML=offset<ordered.length?btn('Mostrar mais fotos','subtle','load-more'):'';if($('load-more'))$('load-more').onclick=add;
   };
@@ -361,10 +361,10 @@ function closeLightbox(){
   const map=new Map(photos.map(p=>[p.id,p])),ordered=links.slice(0,6).map(l=>map.get(l.foto_id)).filter(Boolean);
   modal(pub?'Editar post':'Novo post',`<section class="mini-section form-stack">
   ${field('titulo',item.titulo,{label:'Título do post'})}
-  ${field('perfil_destino',item.perfil_destino,{label:'Onde publicar',choices:Object.entries(TARGET_NAMES)})}
-  ${field('legenda',item.legenda,{label:'Legenda',type:'textarea',rows:6})}
-  ${field('colaboradores',item.colaboradores,{label:'Colaboradores (quem convidar para a publicação)'})}
-  ${field('orientacao_imagens',item.orientacao_imagens,{label:'Perfis para marcar',type:'textarea',rows:2})}
+  ${field('perfil_destino',item.perfil_destino,{label:'Perfil sugerido',choices:Object.entries(TARGET_NAMES)})}
+  ${field('legenda',item.legenda,{label:'Sugestão de legenda',type:'textarea',rows:6})}
+  ${field('colaboradores',item.colaboradores,{label:'Colaborações sugeridas'})}
+  ${field('orientacao_imagens',item.orientacao_imagens,{label:'Marcações sugeridas',type:'textarea',rows:2})}
   <div class="editor-photo-bar"><h3>Fotos sugeridas (${links.length})</h3>${btn('Escolher fotos','subtle','choose-photos')}</div>
   ${ordered.length?`<div class="simple-photos">${ordered.map(f=>`<img data-photo-path="${esc(f.thumb_path||f.storage_path)}" alt="Foto selecionada">`).join('')}</div>`:'<p class="hint">Selecione as fotografias da galeria para este post.</p>'}
   ${pub?`<p class="hint">${isAvailable(pub)?'Este post está visível para a cliente.':pub.status==='arquivado'?'Este post está arquivado.':'Este post ainda não está visível para a cliente.'}</p>`:''}
@@ -385,7 +385,7 @@ function closeLightbox(){
   const values=editorValues();if(!values.titulo||values.titulo.length<2)throw Error('Escreva o título do post.');
   values.status=mode==='release'?'disponivel':pub?.status||'rascunho';
   if(['disponivel','publicado'].includes(values.status)){
-    if(!values.legenda)throw Error('Escreva a legenda antes de liberar.');
+    if(!values.legenda)throw Error('Preencha a sugestão de legenda antes de liberar.');
     if(!pub||!(state.links.get(pub.id)||[]).length)throw Error('Escolha as fotos antes de liberar o post.');
     if(!pub.disponibilizado_em)values.disponibilizado_em=new Date().toISOString();
   }
