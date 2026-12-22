@@ -1,0 +1,60 @@
+/* Optional Grand Focus Studio navigation. Does not change existing gallery routing. */
+(() => {
+  'use strict';
+  const TAB='central-conteudo';
+  const label='Central de Conte\u00fado';
+  const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/><path d="M16 2v4"/></svg>';
+  function create(view,prefix) {
+    const root=document.getElementById(view);
+    if(!root||root.querySelector(`.tab[data-tab="${TAB}"]`))return;
+    const menu=root.querySelector('.tabs');
+    const body=root.querySelector('.view-content');
+    if(!menu||!body)return;
+    const tab=document.createElement('div');
+    tab.className='tab';tab.dataset.tab=TAB;tab.dataset.tip=label;tab.style.display='none';
+    tab.innerHTML=icon+'<span>'+label+'</span>';
+    tab.addEventListener('click',()=>{
+      if(prefix==='admin')setAdminTab(TAB);
+      else setEscolaTab(TAB);
+      const iframe=document.getElementById(prefix+'-central-conteudo-iframe');
+      if(iframe&&!iframe.src)iframe.src='/central-conteudo/';
+    });
+    const before=menu.querySelector('.tab[data-tab="comunidade"]')||null;
+    menu.insertBefore(tab,before);
+    const panel=document.createElement('div');
+    panel.className=prefix==='admin'?'admin-tab':'escola-tab';
+    panel.id=prefix==='admin'?'admintab-'+TAB:'escolatab-'+TAB;
+    panel.style.display='none';
+    const iframe=document.createElement('iframe');
+    iframe.id=prefix+'-central-conteudo-iframe';
+    iframe.title=label;
+    iframe.loading='lazy';
+    iframe.style.cssText='width:100%;border:0;display:block;min-height:680px;height:calc(100vh - 125px);background:#110c10;border-radius:10px';
+    iframe.referrerPolicy='same-origin';
+    panel.appendChild(iframe);
+    body.appendChild(panel);
+  }
+  async function updateMenu() {
+    const adminTab=document.querySelector('#view-admin .tab[data-tab="'+TAB+'"]');
+    const schoolTab=document.querySelector('#view-escola .tab[data-tab="'+TAB+'"]');
+    if(adminTab)adminTab.style.display='none';
+    if(schoolTab)schoolTab.style.display='none';
+    if(typeof meuPerfil==='undefined'||!meuPerfil||typeof db==='undefined'||!db)return;
+    if(['admin','super_admin'].includes(meuPerfil.role)){
+      if(adminTab)adminTab.style.display='flex';return;
+    }
+    if(!['escola','proprietario','diretor','professor'].includes(meuPerfil.role))return;
+    try{
+      // RLS determines whether this exact user has an active assigned project.
+      const {data,error}=await db.from('gf_conteudo_projetos').select('id').eq('ativo',true).limit(1);
+      if(!error&&data?.length&&schoolTab)schoolTab.style.display='flex';
+    }catch(error){console.warn('Central de Conteudo not ready:',error);}
+  }
+  function mount() {
+    create('view-admin','admin');create('view-escola','escola');
+    window._gfCentralCheckMenu=()=>{void updateMenu();};
+    if(typeof meuPerfil!=='undefined'&&meuPerfil)void updateMenu();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
+  else mount();
+})();
