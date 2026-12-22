@@ -476,11 +476,9 @@ function main() {
   const { patchAlbumDirect } = require('./patch-album-direct.cjs');
   const html = patchAlbumDirect(patchAlbumDownload(patchSelectionBulkDownload(patchSelectionAdminDownload(patchStableGalleryScroll(patchIndex(fs.readFileSync(sourceIndex, 'utf8')))))));
   const studioHtml = patchStudioNav(html);
-  // Socorro estatico para clientes enquanto o backend estiver indisponivel.
-  // Nao depende de Supabase, login ou qualquer pagamento.
-  const emergencyScript = '<script defer src="/assets/gf-contingencia.js?v=20261211"></script>';
-  if (html.split('</head>').length !== 2) throw new Error('Cabecalho da galeria inesperado');
-  fs.writeFileSync(path.join(dist, 'index.html'), studioHtml.replace('</head>', emergencyScript + '\n</head>'));
+  // Galeria normal: nao exibir o aviso temporario de instabilidade.
+  // A pagina de contingencia permanece disponivel por acesso direto.
+  fs.writeFileSync(path.join(dist, 'index.html'), studioHtml);
   const emergencySource = path.join(root, 'emergencia.html');
   if (!fs.existsSync(emergencySource)) throw new Error('Pagina de contingencia ausente');
   fs.copyFileSync(emergencySource, path.join(dist, 'emergencia.html'));
@@ -532,10 +530,12 @@ function main() {
   const accessImporterBuilt = fs.readFileSync(path.join(dist, 'admin-importar-acessos.html'), 'utf8');
   if (!accessImporterBuilt.includes('CADASTROS_NOVOS') || !accessImporterBuilt.includes("['admin','super_admin']")) throw new Error('Access importer lost admin guard or Excel parser.');
   if (!deployed.includes('/admin-importar-acessos.html')) throw new Error('Admin import launcher is missing.');
-  if (!deployed.includes('/assets/gf-contingencia.js?v=20261211') ||
-      !fs.existsSync(path.join(dist,'assets','gf-contingencia.js')) ||
+  if (deployed.includes('/assets/gf-contingencia.js')) {
+    throw new Error('O aviso temporario de instabilidade nao deve ser exibido na galeria.');
+  }
+  if (!fs.existsSync(path.join(dist,'assets','gf-contingencia.js')) ||
       !fs.existsSync(path.join(dist,'emergencia.html'))) {
-    throw new Error('Contingencia WhatsApp deve estar disponivel sem o backend.');
+    throw new Error('A pagina de contingencia deve permanecer disponivel sem o backend.');
   }
   if (!deployed.includes('<link rel="icon" type="image/png" href="/assets/logo-icone.png?v=20261109">')) {
     throw new Error('The built gallery must advertise the official Grand Focus favicon.');
