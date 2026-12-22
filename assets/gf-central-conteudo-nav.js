@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const TAB='central-conteudo';
-  const label='Central de Conte\u00fado';
+  const label='Sugestões de posts';
   const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/><path d="M16 2v4"/></svg>';
   function create(view,prefix) {
     const root=document.getElementById(view);
@@ -30,8 +30,15 @@
     iframe.id=prefix+'-central-conteudo-iframe';
     iframe.title=label;
     iframe.loading='lazy';
-    iframe.style.cssText='width:100%;border:0;display:block;min-height:680px;height:calc(100vh - 125px);background:#f8f4ee;border-radius:10px';
+    iframe.style.cssText='width:100%;border:0;display:block;min-height:0;height:440px;background:transparent;';
     iframe.referrerPolicy='same-origin';
+    window.addEventListener('message',event=>{
+      if(event.origin!==location.origin||event.source!==iframe.contentWindow||!event.data)return;
+      if(event.data.type==='gf-studio-height'&&typeof event.data.height==='number'&&Number.isFinite(event.data.height)){
+        iframe.style.height=Math.max(160,Math.min(30000,event.data.height))+'px';
+      }
+      if(event.data.type==='gf-studio-scroll'&&iframe.offsetParent)iframe.scrollIntoView({block:'start',behavior:'auto'});
+    });
     panel.appendChild(iframe);
     body.appendChild(panel);
   }

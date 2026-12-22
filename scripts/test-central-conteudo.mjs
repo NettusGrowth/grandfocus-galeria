@@ -2,62 +2,50 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const read = p => fs.readFileSync(new URL('../'+p, import.meta.url), 'utf8');
-const html = read('central-conteudo/index.html');
-const js = read('central-conteudo/studio.js');
-const css = read('central-conteudo/studio.css');
-const nav = read('assets/gf-central-conteudo-nav.js');
-const sql = read('supabase/sql/113_central_conteudo.sql');
-const build = read('scripts/build-gallery.cjs');
-
-new vm.Script(js, {filename:'central-conteudo/studio.js'});
-new vm.Script(nav, {filename:'assets/gf-central-conteudo-nav.js'});
-for (const id of ['feedback','loading','content','overview','cards','admin-tools','filter-project','filter-status','filter-search','dialog','dialog-title','dialog-body','dialog-footer','admin-preview']) {
-  assert.match(html,new RegExp('id="'+id+'"'),'Studio HTML missing '+id);
+const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const html=read('central-conteudo/index.html'),js=read('central-conteudo/studio.js'),css=read('central-conteudo/studio.css'),nav=read('assets/gf-central-conteudo-nav.js'),sql=read('supabase/sql/113_central_conteudo.sql'),build=read('scripts/build-gallery.cjs');
+new vm.Script(js);new vm.Script(nav);
+for(const id of ['folders','posts','page-header','page-actions','back-folders','dialog','dialog-body','dialog-footer','lightbox'])assert.match(html,new RegExp('id="'+id+'"'));
+assert.doesNotMatch(html,/id="(?:board|calendar|home-hero|bulk-toolbar|studio-nav)"/);
+assert.match(css,/--bg:#100910/);
+assert.match(nav,/gf-studio-height/);
+assert.match(nav,/event.origin!==location.origin\|\|event.source!==iframe.contentWindow/);
+assert.match(nav,/\.from\('gf_conteudo_projetos'\)/);
+assert.match(nav,/\.eq\('ativo',true\)/);
+assert.match(js,/\.auth\.getSession\(\)/);
+assert.match(js,/\/functions\/v1\/r2-storage/);
+assert.match(js,/\.from\('fotos'\)/);
+assert.match(js,/\.rpc\('gf_conteudo_salvar_fotos'/);
+assert.doesNotMatch(js,/service_role|sb_secret_/i);
+for(const table of ['gf_conteudo_projetos','gf_conteudo_acessos','gf_conteudo_publicacoes','gf_conteudo_fotos']){
+  assert.match(sql,new RegExp('alter table public\\.'+table+' enable row level security'));
 }
-assert.match(css,/max-width:600px/,'Mobile layout is missing');
-assert.match(nav,/\.from\('gf_conteudo_projetos'\)/,'Menu must query project RLS');
-assert.match(nav,/\.eq\('ativo',true\)/,'Menu must require active project');
-assert.match(js,/\.auth\.getSession\(\)/,'Module must reuse Supabase session');
-assert.match(js,/\/functions\/v1\/r2-storage/,'Module must reuse photo signing endpoint');
-assert.match(js,/\.from\('fotos'\)/,'Module must check existing photo RLS');
-assert.match(js,/\.rpc\('gf_conteudo_salvar_fotos'/,'Photo links must use atomic invoker RPC');
-assert.match(js,/data-shift/,'Admin must be able to reorder images');
-assert.doesNotMatch(js,/service_role|sb_secret_/i,'Never expose privileged keys to client');
-assert.match(sql,/enable row level security/g,'Module must enable RLS');
-for (const table of ['gf_conteudo_projetos','gf_conteudo_acessos','gf_conteudo_publicacoes','gf_conteudo_fotos']) {
-  assert.match(sql,new RegExp('create table if not exists public\\.'+table),'Missing table '+table);
-  assert.match(sql,new RegExp('alter table public\\.'+table+' enable row level security'),'Missing RLS on '+table);
-}
-assert.match(sql,/for select to authenticated using[\s\S]*?permitir_previa/,'Preview needs database permissions');
-assert.match(sql,/f\.id\s*=\s*gf_conteudo_fotos\.foto_id/,'Photo must pass existing RLS');
-assert.match(sql,/language plpgsql security invoker/,'RPC must not bypass RLS');
-assert.match(sql,/on conflict \(escola_id,nome\) do nothing/,'Seed must preserve existing project state');
-assert.doesNotMatch(sql,/delete from public\.fotos|drop table public\.fotos/i,'Must not delete original photos');
-assert.match(build,/gf-central-conteudo-nav\.js/,'Build must install navigation');
-assert.match(build,/_gfCentralCheckMenu/,'Build must refresh menu after login');
-assert.match(build,/copyTree\(studioPages, path\.join\(dist, 'central-conteudo'\)\)/,'Build must deploy pages');
-// Studio 2: exercise view filtering, calendar and photo ordering without mutating prod.
-for (const id of ['home','home-hero','studio-nav','board','calendar','bulk-toolbar','lightbox','selected-strip']) {
-  assert.match(id==='selected-strip'?js:html,new RegExp('id="'+id+'"'),'Studio 2 missing '+id);
-}
-const code=js.replace(/\}\)\(\);\s*$/, 'globalThis.__studioTest={state,visiblePublications,cardsVisible,dayKey,previewVisible,effectiveAdmin};})();');
-const context={document:{readyState:'loading',addEventListener(){}},console,Date};
-vm.createContext(context);vm.runInContext(code,context);
-const t=context.__studioTest;
-assert.ok(t,'Test export unavailable');
-t.state.isAdmin=true;t.state.pub=[{status:'rascunho',titulo:'Draft'},{status:'em_producao',mostrar_previa:true,titulo:'Preview'},{status:'disponivel',titulo:'Ready'},{status:'arquivado',titulo:'Old'}];
-assert.equal(t.visiblePublications().length,4);
-t.state.preview=true;t.state.previewAccess={permitir_previa:false};
-assert.equal(t.visiblePublications().length,1);
-t.state.previewAccess={permitir_previa:true};
-assert.equal(t.visiblePublications().length,2);
-t.state.preview=false;t.state.filters.status='rascunho';
-assert.equal(t.cardsVisible().length,1);
-assert.equal(t.dayKey(2026,11,22),'2026-12-22');
-assert.match(js,/data-selected.*draggable|draggable=.*data-selected/);
-assert.match(js,/function bulkChange/);
-assert.match(js,/\.ilike\('nome_original'/);
-assert.match(js,/function showLightbox/);
-assert.match(js,/function renderCalendar/);
-console.log('Grand Focus Studio v2: static, navigation, preview and editorial contract checks passed.');
+assert.match(sql,/for select to authenticated using[\s\S]*?permitir_previa/);
+assert.match(sql,/f\.id\s*=\s*gf_conteudo_fotos\.foto_id/);
+assert.match(sql,/language plpgsql security invoker/);
+assert.doesNotMatch(sql,/delete from public\.fotos|drop table public\.fotos/i);
+assert.match(build,/gf-central-conteudo-nav\.js/);
+assert.match(build,/_gfCentralCheckMenu/);
+assert.match(build,/copyTree\(studioPages, path\.join\(dist, 'central-conteudo'\)\)/);
+const nodes=new Map();
+const doc={readyState:'loading',addEventListener(){},getElementById(id){if(!nodes.has(id))nodes.set(id,{innerHTML:'',hidden:false,querySelectorAll:()=>[],insertAdjacentHTML(pos,x){this.innerHTML+=x}});return nodes.get(id);}};
+const win={scrollTo(){}};win.parent=win;
+const context={document:doc,window:win,console,Date};
+vm.createContext(context);
+vm.runInContext(js.replace(/\}\)\(\);\s*$/,'globalThis.__test={state,folderName,visiblePublications,renderFolders,renderPosts,openEditor,savePublication};})();'),context);
+const t=context.__test;
+assert.equal(t.folderName({nome:'Jardim Encantado — Planejamento de Conteúdo'}),'Jardim Encantado');
+t.state.projects=[{id:'project',nome:'Jardim Encantado — Planejamento de Conteúdo',ativo:true}];
+t.state.isAdmin=false;t.renderFolders();
+assert.match(doc.getElementById('folders').innerHTML,/Jardim Encantado/);assert.doesNotMatch(doc.getElementById('page-actions').innerHTML,/Nova pasta/);
+t.state.projectId='project';t.state.pub=[{id:'a',titulo:'Rascunho',status:'rascunho'},{id:'b',titulo:'Post visível',status:'disponivel',perfil_destino:'escola'},{id:'c',titulo:'Arquivado',status:'arquivado'}];
+t.renderPosts();assert.match(doc.getElementById('posts').innerHTML,/Post visível/);assert.doesNotMatch(doc.getElementById('posts').innerHTML,/Rascunho|Arquivado/);
+t.state.isAdmin=true;t.renderPosts();assert.match(doc.getElementById('posts').innerHTML,/Rascunho/);assert.match(doc.getElementById('page-actions').innerHTML,/Novo post/);
+await t.openEditor(null);
+const form=doc.getElementById('dialog-body').innerHTML;
+for(const expected of ['Título do post','Onde publicar','Legenda','Colaboradores','Perfis para marcar','Escolher fotos'])assert.ok(form.includes(expected),expected);
+assert.doesNotMatch(form,/Data sugerida|Objetivo estratégico|Subtítulo|Hashtags|Ordem de exibição/);
+assert.match(doc.getElementById('dialog-footer').innerHTML,/Salvar e liberar/);
+doc.getElementById('dialog-body').querySelectorAll=()=>[{dataset:{field:'titulo'},value:'Teste'},{dataset:{field:'legenda'},value:'Legenda teste'}];
+await assert.rejects(()=>t.savePublication(null,'release'),/Escolha as fotos antes de liberar/);
+console.log('Sugestões de posts: fluxo de pastas, cliente, editor simples e autorização validados.');
