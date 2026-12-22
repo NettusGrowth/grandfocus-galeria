@@ -37,4 +37,27 @@ assert.doesNotMatch(sql,/delete from public\.fotos|drop table public\.fotos/i,'M
 assert.match(build,/gf-central-conteudo-nav\.js/,'Build must install navigation');
 assert.match(build,/_gfCentralCheckMenu/,'Build must refresh menu after login');
 assert.match(build,/copyTree\(studioPages, path\.join\(dist, 'central-conteudo'\)\)/,'Build must deploy pages');
-console.log('Grand Focus Studio: static and security contract checks passed.');
+// Studio 2: exercise view filtering, calendar and photo ordering without mutating prod.
+for (const id of ['home','home-hero','studio-nav','board','calendar','bulk-toolbar','lightbox','selected-strip']) {
+  assert.match(id==='selected-strip'?js:html,new RegExp('id="'+id+'"'),'Studio 2 missing '+id);
+}
+const code=js.replace(/\}\)\(\);\s*$/, 'globalThis.__studioTest={state,visiblePublications,cardsVisible,dayKey,previewVisible,effectiveAdmin};})();');
+const context={document:{readyState:'loading',addEventListener(){}},console,Date};
+vm.createContext(context);vm.runInContext(code,context);
+const t=context.__studioTest;
+assert.ok(t,'Test export unavailable');
+t.state.isAdmin=true;t.state.pub=[{status:'rascunho',titulo:'Draft'},{status:'em_producao',mostrar_previa:true,titulo:'Preview'},{status:'disponivel',titulo:'Ready'},{status:'arquivado',titulo:'Old'}];
+assert.equal(t.visiblePublications().length,4);
+t.state.preview=true;t.state.previewAccess={permitir_previa:false};
+assert.equal(t.visiblePublications().length,1);
+t.state.previewAccess={permitir_previa:true};
+assert.equal(t.visiblePublications().length,2);
+t.state.preview=false;t.state.filters.status='rascunho';
+assert.equal(t.cardsVisible().length,1);
+assert.equal(t.dayKey(2026,11,22),'2026-12-22');
+assert.match(js,/data-selected.*draggable|draggable=.*data-selected/);
+assert.match(js,/function bulkChange/);
+assert.match(js,/\.ilike\('nome_original'/);
+assert.match(js,/function showLightbox/);
+assert.match(js,/function renderCalendar/);
+console.log('Grand Focus Studio v2: static, navigation, preview and editorial contract checks passed.');

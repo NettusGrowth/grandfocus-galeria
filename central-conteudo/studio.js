@@ -38,7 +38,7 @@
     db: null, session: null, user: null, profile: null, isAdmin: false,
     projects: [], schools: [], persons: [], pub: [], links: new Map(),
     covers: new Map(), signed: new Map(), projectId: null, preview: false,
-    picker: null, filters: {target:'',status:'',search:''}
+    picker: null, filters: {target:'',status:'',search:''}, view:'home', bulk:new Set(), bulkMode:false, previewAccess:null, calendarDate:new Date(), lightbox:null, loadSeq:0
   };
 
   function notice(message, kind='') {
@@ -59,7 +59,7 @@
     $('dialog-body').scrollTop=0;
     $('dialog-close').onclick=closeModal;
   }
-  function closeModal(){ $('dialog').hidden=true; $('dialog-body').innerHTML=''; $('dialog-footer').innerHTML=''; }
+  function closeModal(){ closeLightbox(); $('dialog').hidden=true; $('dialog-body').innerHTML=''; $('dialog-footer').innerHTML=''; }
   function btn(label, css='subtle',id='') {
     return `<button type="button" class="btn ${css}"${id?' id="'+id+'"':''}>${label}</button>`;
   }
@@ -108,20 +108,19 @@
       });
       $('filter-project').onchange=()=>run(async()=>{
         state.projectId=$('filter-project').value;
+        state.bulk.clear(); state.bulkMode=false;
         await loadPublications();
       });
       $('filter-destination').onchange=()=>{state.filters.target=$('filter-destination').value;renderCards();};
       $('filter-status').onchange=()=>{state.filters.status=$('filter-status').value;renderCards();};
       $('filter-search').oninput=()=>{state.filters.search=$('filter-search').value.trim().toLocaleLowerCase('pt-BR');renderCards();};
+      $('studio-nav').querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>switchView(button.dataset.view));
+      $('lightbox-close').onclick=closeLightbox; $('lightbox-prev').onclick=()=>moveLightbox(-1); $('lightbox-next').onclick=()=>moveLightbox(1);
       if(state.isAdmin) {
         $('admin-tools').hidden=false;
         $('admin-create').onclick=()=>openEditor(null);
         $('admin-project').onclick=()=>run(openProjectManager);
-        $('admin-preview').onclick=()=>{
-          state.preview=!state.preview;state.filters.status='';$('filter-status').value='';
-          $('admin-preview').textContent=state.preview?'Voltar à visão administrativa':'Prévia visual do cliente';
-          renderOverview();renderCards();
-        };
+        $('admin-preview').onclick=()=>run(openPreviewChooser);
       }
       await loadProjects();
       $('loading').hidden=true;
@@ -139,7 +138,7 @@
     if(state.isAdmin) {
       const [schools, people]=await Promise.all([
         state.db.from('escolas').select('id,nome').order('nome'),
-        state.db.from('perfis').select('user_id,nome,role,escola_id').in('role',['proprietario','diretor','professor','responsavel']).order('nome')
+        state.db.from('perfis').select('user_id,nome,role,escola_id').in('role',['escola','proprietario','diretor','professor','responsavel']).order('nome')
       ]);
       check(schools,'Escolas');check(people,'Pessoas');
       state.schools=schools.data||[];state.persons=people.data||[];
@@ -151,7 +150,7 @@
     const sel=$('filter-project');
     sel.innerHTML=state.projects.length ? state.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('') : '<option value="">Nenhum projeto disponivel</option>';
     sel.value=state.projectId||'';
-    if(state.isAdmin) {
+    if(effectiveAdmin()) {
       $('filter-status').innerHTML='<option value="">Todos os status</option>'+STATES.map(s=>`<option value="${s}">${STATE_NAMES[s]}</option>`).join('');
     } else {
       $('filter-status').innerHTML='<option value="">Todos os status</option>'+['em_producao','disponivel','publicado'].map(s=>`<option value="${s}">${STATE_NAMES[s]}</option>`).join('');
@@ -159,21 +158,24 @@
     $('filter-status').value=state.filters.status||'';
   }
   async function loadPublications() {
+    const seq=++state.loadSeq, project=state.projectId;
     state.pub=[];state.links.clear();state.covers.clear();
-    if(!state.projectId) {renderOverview();renderCards();return;}
-    state.pub=await pages(()=>state.db.from('gf_conteudo_publicacoes')
-      .select('*').eq('projeto_id',state.projectId).order('ordem',{ascending:true}).order('criado_em',{ascending:false}));
-    const ids=state.pub.map(p=>p.id);
-    for(const batch of chunk(ids,70)){
-      const r=await state.db.from('gf_conteudo_fotos').select('publicacao_id,foto_id,ordem').in('publicacao_id',batch).order('ordem');
-      check(r,'Fotografias vinculadas');
-      for(const link of r.data||[]){
-        const list=state.links.get(link.publicacao_id)||[];list.push(link);state.links.set(link.publicacao_id,list);
-      }
+    if(!project) {renderOverview();renderCards();return;}
+    const publications=await pages(()=>state.db.from('gf_conteudo_publicacoes')
+      .select('*').eq('projeto_id',project).order('ordem',{ascending:true}).order('criado_em',{ascending:false}));
+    if(seq!==state.loadSeq)return;
+    const nextLinks=new Map();
+    const ids=publications.map(p=>p.id);
+    for(const batch of chunk(ids,20)){
+      const rows=await pages(()=>state.db.from('gf_conteudo_fotos').select('publicacao_id,foto_id,ordem').in('publicacao_id',batch).order('publicacao_id').order('ordem').order('foto_id'),500,210000);
+      if(seq!==state.loadSeq)return;
+      for(const link of rows){const list=nextLinks.get(link.publicacao_id)||[];list.push(link);nextLinks.set(link.publicacao_id,list);}
     }
-    const coverIds=[...new Set(state.pub.map(p=>p.capa_foto_id||(state.links.get(p.id)||[])[0]?.foto_id).filter(Boolean))];
+    const coverIds=[...new Set(publications.map(p=>p.capa_foto_id||(nextLinks.get(p.id)||[])[0]?.foto_id).filter(Boolean))];
     const photos=await visiblePhotos(coverIds);
-    state.covers=new Map(photos.map(f=>[f.id,f]));
+    if(seq!==state.loadSeq)return;
+    state.pub=publications;state.links=nextLinks;state.covers=new Map(photos.map(f=>[f.id,f]));
+    state.bulk=new Set([...state.bulk].filter(id=>ids.includes(id)));
     renderOverview();renderCards();
   }
   async function visiblePhotos(ids) {
@@ -184,57 +186,156 @@
     }
     return all;
   }
-  function renderOverview() {
-    const p=state.projects.find(p=>p.id===state.projectId);
-    const arr=state.pub.filter(x=>state.isAdmin&&!state.preview?true:canClientRead(x));
-    const available=arr.filter(isAvailable).length;
-    const inProgress=arr.filter(x=>x.status==='em_producao').length;
-    const recent=arr.filter(x=>x.disponibilizado_em&&Date.now()-new Date(x.disponibilizado_em).getTime()<7*86400000).length;
-    $('overview').innerHTML=`
-      <div class="welcome"><small>${state.isAdmin&&!state.preview?'PLANEJAMENTO EDITORIAL':'SEU ESPA\u00c7O CRIATIVO'}</small>
-        <h2>${esc(p?.nome||'Conte\u00fado sob medida')}</h2>
-        <p>${esc(p?.descricao||'Conteudos selecionados especialmente para voce e sua escola.')}</p></div>
-      <div class="metric"><strong>${available}</strong><span>Dispon\u00edveis</span></div>
-      <div class="metric"><strong>${inProgress}</strong><span>Em produ\u00e7\u00e3o</span></div>
-      <div class="metric"><strong>${recent}</strong><span>Novidades da semana</span></div>`;
+  function effectiveAdmin(){return state.isAdmin&&!state.preview;}
+  function previewVisible(p){return !state.preview||Boolean(state.previewAccess)&&(isAvailable(p)||(p.status==='em_producao'&&p.mostrar_previa&&state.previewAccess.permitir_previa));}
+  function visiblePublications(){return state.pub.filter(p=>effectiveAdmin()||previewVisible(p)&&canClientRead(p));}
+  function switchView(view){
+  if(!['home','board','calendar','contents'].includes(view)||view==='board'&&!effectiveAdmin())view='home';
+  state.view=view;state.bulkMode=false;state.bulk.clear();
+  renderCards();window.scrollTo(0,0);
+}
+  async function openPreviewChooser(){
+  if(!effectiveAdmin()||!state.projectId)throw Error('Selecione um projeto primeiro.');
+  const project=state.projects.find(p=>p.id===state.projectId);
+  const response=await state.db.from('gf_conteudo_acessos').select('user_id,permitir_previa').eq('projeto_id',state.projectId);
+  check(response,'Acessos do projeto');
+  const access=response.data||[];
+  if(!project?.ativo||!access.length)throw Error('Habilite o projeto e autorize um cliente em Projetos e acessos.');
+  modal('Prévia visual do cliente',`<div class="form-stack"><p>Escolha uma pessoa autorizada para simular quais publicações ela pode encontrar. A prévia não substitui um teste real das permissões de arquivos.</p><label class="field">Cliente<select id="preview-client">${access.map(a=>`<option value="${esc(a.user_id)}">${esc(state.persons.find(p=>p.user_id===a.user_id)?.nome||'Cliente autorizado')}</option>`).join('')}</select></label></div>`,btn('Cancelar','subtle','preview-cancel')+btn('Abrir prévia','primary','preview-open'));
+  $('preview-cancel').onclick=closeModal;
+  $('preview-open').onclick=()=>{
+    state.previewAccess=access.find(a=>a.user_id===$('preview-client').value);state.preview=true;closeModal();
+    state.filters={target:'',status:'',search:''};$('filter-search').value='';$('filter-destination').value='';$('filter-project').disabled=true;
+    renderProjectsSelect();switchView('home');renderOverview();
+  };
+}
+  function exitPreview(){
+  state.preview=false;state.previewAccess=null;state.filters={target:'',status:'',search:''};
+  $('filter-search').value='';$('filter-destination').value='';$('filter-project').disabled=false;
+  renderProjectsSelect();switchView('home');renderOverview();
+}
+  function renderOverview(){
+  const arr=visiblePublications(),available=arr.filter(isAvailable).length;
+  const inProgress=arr.filter(x=>x.status==='em_producao').length;
+  const third=effectiveAdmin()?arr.filter(x=>x.status==='rascunho').length:arr.filter(x=>x.disponibilizado_em&&Date.now()-new Date(x.disponibilizado_em).getTime()<7*86400000).length;
+  $('overview').innerHTML=`<div class="metric"><strong>${available}</strong><span>Disponíveis</span></div><div class="metric"><strong>${inProgress}</strong><span>Em produção</span></div><div class="metric"><strong>${third}</strong><span>${effectiveAdmin()?'Rascunhos':'Novidades da semana'}</span></div>`;
+}
+  function cardsVisible(){
+  let list=visiblePublications();
+  if(state.filters.target)list=list.filter(p=>p.perfil_destino===state.filters.target);
+  if(state.filters.status)list=list.filter(p=>p.status===state.filters.status);
+  if(state.filters.search)list=list.filter(p=>[p.titulo,p.subtitulo,p.campanha,p.descricao,p.objetivo].some(x=>String(x||'').toLocaleLowerCase('pt-BR').includes(state.filters.search)));
+  return list;
+}
+  function statusPill(p){
+  return `<span class="pill ${isAvailable(p)?'available':p.status==='rascunho'?'draft':p.status==='arquivado'?'archived':'work'}">${esc(STATE_NAMES[p.status]||p.status)}</span>`;
+}
+  function cardHTML(p){
+  const links=state.links.get(p.id)||[],cover=state.covers.get(p.capa_foto_id||links[0]?.foto_id),path=cover?.thumb_path||cover?.storage_path;
+  const choose=effectiveAdmin()&&state.bulkMode?`<label class="bulk-choice"><input type="checkbox" data-bulk-id="${esc(p.id)}" ${state.bulk.has(p.id)?'checked':''}>Selecionar publicação</label>`:'';
+  return `<div class="card-wrap"><article class="content-card" data-pub-id="${esc(p.id)}" tabindex="0" role="button" aria-label="Abrir ${esc(p.titulo)}">
+    <div class="card-photo">${path?`<img data-photo-path="${esc(path)}" alt="Capa de ${esc(p.titulo)}" loading="lazy">`:`<span class="placeholder-photo">${effectiveAdmin()?'Sem capa':'Grand Focus'}</span>`}<span class="card-tag">${esc(FORMAT_NAMES[p.formato]||p.formato)}</span></div>
+    <div class="card-body"><small style="color:var(--gold)">${esc(TARGET_NAMES[p.perfil_destino]||p.perfil_destino)}</small><h3>${esc(p.titulo)}</h3><p>${esc(p.objetivo||p.descricao||'Conteúdo especial preparado pela Grand Focus.')}</p>
+    <div class="card-meta">${statusPill(p)}<span class="pill">${links.length} foto${links.length===1?'':'s'}</span>${p.data_sugerida?`<span class="pill">${dateBR(p.data_sugerida)}</span>`:''}</div></div></article>${choose}</div>`;
+}
+  function bindCards(root){
+  root.querySelectorAll('[data-pub-id]').forEach(el=>{
+    const open=()=>run(()=>openPublication(el.dataset.pubId));el.onclick=open;
+    if(el.tagName!=='BUTTON')el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};
+  });
+  root.querySelectorAll('[data-bulk-id]').forEach(el=>el.onchange=()=>{
+    if(el.checked)state.bulk.add(el.dataset.bulkId);else state.bulk.delete(el.dataset.bulkId);
+    renderBulk();
+  });
+  hydrateImages(root);
+}
+  function renderBulk(){
+  const el=$('bulk-toolbar'),show=effectiveAdmin()&&['board','contents'].includes(state.view);
+  el.hidden=!show;if(!show)return;
+  if(!state.bulkMode){el.innerHTML=`<span class="hint">Gerencie vários conteúdos de uma vez.</span>${btn('Selecionar publicações','subtle','bulk-toggle')}`;$('bulk-toggle').onclick=()=>{state.bulkMode=true;renderCards();};return;}
+  const items=cardsVisible(),all=items.length>0&&items.every(p=>state.bulk.has(p.id));
+  el.innerHTML=`<label><input type="checkbox" id="bulk-all" ${all?'checked':''}>Selecionar todos os resultados</label><strong>${state.bulk.size} selecionada(s)</strong><div class="action-row">${btn('Liberar selecionadas','primary','bulk-release')}${btn('Arquivar selecionadas','subtle','bulk-archive')}${btn('Cancelar','subtle','bulk-cancel')}</div>`;
+  $('bulk-all').onchange=()=>{for(const p of items){if($('bulk-all').checked)state.bulk.add(p.id);else state.bulk.delete(p.id);}renderCards();};
+  $('bulk-release').disabled=!state.bulk.size;$('bulk-archive').disabled=!state.bulk.size;
+  $('bulk-release').onclick=()=>run(()=>bulkChange('disponivel'));$('bulk-archive').onclick=()=>run(()=>bulkChange('arquivado'));
+  $('bulk-cancel').onclick=()=>{state.bulkMode=false;state.bulk.clear();renderCards();};
+}
+  async function bulkChange(status){
+  if(!effectiveAdmin())return;
+  const ids=[...state.bulk],pubs=state.pub.filter(p=>ids.includes(p.id));if(!pubs.length)return;
+  if(status==='disponivel'){
+    const invalid=pubs.filter(p=>!String(p.legenda||'').trim()||!(state.links.get(p.id)||[]).length);
+    if(invalid.length)throw Error('Complete a legenda e as fotos de: '+invalid.map(p=>p.titulo).join('; '));
   }
-  function cardsVisible() {
-    let list=state.pub;
-    if(state.isAdmin&&state.preview)list=list.filter(p=>isAvailable(p));
-    if(state.filters.target)list=list.filter(p=>p.perfil_destino===state.filters.target);
-    if(state.filters.status)list=list.filter(p=>p.status===state.filters.status);
-    if(state.filters.search)list=list.filter(p=>[p.titulo,p.campanha,p.descricao,p.objetivo].some(x=>String(x||'').toLocaleLowerCase('pt-BR').includes(state.filters.search)));
-    return list;
-  }
-  function renderCards() {
-    const items=cardsVisible();
-    if(!state.projects.length){
-      $('cards').innerHTML='<div class="view-empty"><h3>Nenhum projeto dispon\u00edvel</h3><p>A central aparecer\u00e1 aqui assim que houver um projeto habilitado para sua conta.</p></div>';return;
+  if(!confirm(`${status==='disponivel'?'Liberar':'Arquivar'} ${pubs.length} publicação(ões)?`))return;
+  $('bulk-release').disabled=true;$('bulk-archive').disabled=true;
+  try{
+    // Preserve previous availability timestamps and never downgrade published work on release.
+    const targets=pubs.filter(p=>status!=='disponivel'||!isAvailable(p)),byDate=[targets.filter(p=>p.disponibilizado_em),targets.filter(p=>!p.disponibilizado_em)];
+    for(const [i,group] of byDate.entries())for(const batch of chunk(group.map(p=>p.id),50)){
+      const values={status,mostrar_previa:false};
+      if(status==='disponivel'&&i===1)values.disponibilizado_em=new Date().toISOString();
+      const r=await state.db.from('gf_conteudo_publicacoes').update(values).eq('projeto_id',state.projectId).in('id',batch);check(r,'Atualizar publicações');
     }
-    if(!items.length){
-      $('cards').innerHTML='<div class="view-empty"><h3>Novos conte\u00fados em prepara\u00e7\u00e3o</h3><p>Quando a Grand Focus liberar sugest\u00f5es de publica\u00e7\u00e3o, elas aparecer\u00e3o aqui.</p></div>';return;
-    }
-    $('cards').innerHTML=items.map(p=>{
-      const links=state.links.get(p.id)||[];
-      const cover=state.covers.get(p.capa_foto_id||links[0]?.foto_id);
-      const path=cover?.thumb_path||cover?.storage_path;
-      return `<article class="content-card" data-pub-id="${esc(p.id)}" tabindex="0" role="button" aria-label="Abrir ${esc(p.titulo)}">
-          <div class="card-photo">${path?`<img data-photo-path="${esc(path)}" alt="Capa de ${esc(p.titulo)}" loading="lazy">`:'<span class="placeholder-photo">Grand Focus</span>'}
-            <span class="card-tag">${esc(FORMAT_NAMES[p.formato]||p.formato)}</span></div>
-          <div class="card-body"><small style="color:var(--gold)">${esc(p.campanha||TARGET_NAMES[p.perfil_destino])}</small>
-            <h3>${esc(p.titulo)}</h3><p>${esc(p.objetivo||p.descricao||'Conteudo especial preparado pela Grand Focus.')}</p>
-            <div class="card-meta"><span class="pill ${isAvailable(p)?'available':p.status==='rascunho'?'draft':'work'}">${esc(STATE_NAMES[p.status]||p.status)}</span>
-            <span class="pill">${links.length} foto${links.length===1?'':'s'}</span>${p.data_sugerida?`<span class="pill">${dateBR(p.data_sugerida)}</span>`:''}</div>
-          </div></article>`;
-    }).join('');
-    $('cards').querySelectorAll('[data-pub-id]').forEach(el=>{
-      const open=()=>run(()=>openPublication(el.dataset.pubId));
-      el.addEventListener('click',open);
-      el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
-    });
-    hydrateImages($('cards'));
+    state.bulk.clear();state.bulkMode=false;await loadPublications();notice('Publicações atualizadas.','success');
+  } catch(error){await loadPublications();throw error;}
+}
+  function renderHome(){
+  const project=state.projects.find(p=>p.id===state.projectId),admin=effectiveAdmin(),arr=visiblePublications();
+  const recent=arr.filter(p=>isAvailable(p)||admin&&p.status!=='arquivado').slice().sort((a,b)=>String(b.atualizado_em||b.criado_em||'').localeCompare(String(a.atualizado_em||a.criado_em||''))).slice(0,4);
+  const tiles=admin?[['board','▤','Produção','Acompanhe rascunhos, materiais em produção e conteúdos liberados.'],['calendar','▦','Calendário','Organize as datas sugeridas para publicar.'],['contents','▧','Conteúdos','Edite legendas, fotos, capas e orientações.']]:[['contents','▧','Conteúdos','Encontre publicações prontas e baixe as fotografias.'],['calendar','▦','Calendário','Consulte as datas indicadas para suas publicações.']];
+  $('home-hero').innerHTML=`<section class="studio-hero"><div class="hero-copy"><small>${admin?'PLANEJAMENTO E PRODUÇÃO':'SEU ESPAÇO CRIATIVO'}</small><h2>${esc(project?.nome||'Sua central de conteúdo')}</h2><p>${admin?'Organize o material fotográfico da escola e entregue sugestões de publicações prontas para as redes sociais.':'Encontre as sugestões preparadas pela Grand Focus, com fotos, legendas e orientações para suas redes sociais.'}</p><div class="action-row">${btn(admin?'Começar pelo planejamento':'Ver conteúdos disponíveis','primary','home-start')}${admin?btn('Criar publicação','subtle','home-new')+btn('Projetos e acessos','subtle','home-project'):''}</div></div><div class="hero-emblem" aria-hidden="true"><img src="/assets/logo-icone.png" alt=""></div></section>`;
+  $('home').innerHTML=`<div class="home-panels">${tiles.map(([view,icon,title,copy])=>`<button class="home-tile" data-home-view="${view}"><span class="tile-icon" aria-hidden="true">${icon}</span><strong>${title}</strong><p>${copy}</p></button>`).join('')}</div>
+    <section class="home-section"><div class="section-head"><h2>${admin?'Como preparar uma publicação':'Como usar sua central'}</h2></div><div class="step-row">
+    ${admin?'<div><strong>1. Planeje</strong><p>Abra um rascunho e escreva a legenda, o objetivo e o perfil de destino.</p></div><div><strong>2. Escolha as fotos</strong><p>Vincule imagens da galeria, defina a capa e a sequência.</p></div><div><strong>3. Libere</strong><p>Mude o status para Disponível quando o material estiver pronto.</p></div>':'<div><strong>1. Escolha</strong><p>Abra o conteúdo que você deseja publicar.</p></div><div><strong>2. Prepare</strong><p>Baixe as fotos autorizadas e copie a legenda.</p></div><div><strong>3. Compartilhe</strong><p>Publique no perfil indicado e convide os colaboradores sugeridos.</p></div>'}</div></section>
+    <section class="home-section"><div class="section-head"><h2>${admin?'Conteúdos recentes':'Últimas novidades'}</h2>${btn('Ver todos','subtle','home-all')}</div>${recent.length?recent.map(p=>`<div class="recent-row"><button data-pub-id="${esc(p.id)}">${esc(p.titulo)}</button>${statusPill(p)}</div>`).join(''):'<p class="hint">Nenhuma publicação disponível ainda.</p>'}</section>`;
+  $('home-start').onclick=()=>switchView(admin?'board':'contents');
+  if($('home-new'))$('home-new').onclick=()=>openEditor(null);
+  if($('home-project'))$('home-project').onclick=()=>run(openProjectManager);
+  $('home-all').onclick=()=>switchView('contents');
+  $('home').querySelectorAll('[data-home-view]').forEach(b=>b.onclick=()=>switchView(b.dataset.homeView));
+  bindCards($('home'));
+}
+  function renderBoard(items){
+  const columns=state.filters.status?[state.filters.status]:['rascunho','em_producao','disponivel','publicado'];
+  if(state.filters.status==='arquivado'&&!columns.includes('arquivado'))columns.push('arquivado');
+  $('board').innerHTML=columns.map(status=>{const list=items.filter(p=>p.status===status);return `<section class="board-column"><h3>${STATE_NAMES[status]} <span>${list.length}</span></h3>${list.length?list.map(cardHTML).join(''):'<div class="board-empty">Nenhum conteúdo</div>'}</section>`;}).join('');
+  bindCards($('board'));
+}
+  function dayKey(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+  function renderCalendar(items){
+  const date=state.calendarDate,y=date.getFullYear(),m=date.getMonth(),start=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),now=new Date(),today=dayKey(now.getFullYear(),now.getMonth(),now.getDate());
+  const sorted=items.filter(p=>p.data_sugerida&&p.status!=='arquivado'),month=dayKey(y,m,1).slice(0,7),byDay=new Map();
+  sorted.filter(p=>p.data_sugerida.startsWith(month)).forEach(p=>{const a=byDay.get(p.data_sugerida)||[];a.push(p);byDay.set(p.data_sugerida,a);});
+  const total=Math.ceil((start+days)/7)*7;
+  const cells=Array.from({length:total},(_,i)=>{const d=i-start+1;if(d<1||d>days)return `<div class="calendar-day blank"></div>`;const key=dayKey(y,m,d);return `<div class="calendar-day ${key===today?'today':''}"><span class="day-number">${d}</span>${(byDay.get(key)||[]).map(p=>`<button class="calendar-entry ${isAvailable(p)?'live':''}" data-pub-id="${esc(p.id)}" title="${esc(p.titulo)}">${esc(p.titulo)}</button>`).join('')}</div>`;}).join('');
+  const undated=items.filter(p=>!p.data_sugerida&&p.status!=='arquivado');
+  $('calendar').innerHTML=`<div class="calendar-head"><h2>${date.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</h2><div class="action-row">${btn('‹ Anterior','subtle','cal-prev')}${btn('Hoje','subtle','cal-now')}${btn('Próximo ›','subtle','cal-next')}</div></div><div class="calendar-grid">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<div class="calendar-weekday">${d}</div>`).join('')}${cells}</div><section class="month-agenda"><h3>Agenda do mês</h3>${[...byDay.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([day,posts])=>posts.map(p=>`<div class="recent-row"><button data-pub-id="${esc(p.id)}">${dateBR(day)} · ${esc(p.titulo)}</button>${statusPill(p)}</div>`).join('')).join('')||'<p class="hint">Nenhum conteúdo com data neste mês.</p>'}</section><div class="undated"><h3>Sem data sugerida (${undated.length})</h3>${undated.length?undated.map(p=>`<div class="recent-row"><button data-pub-id="${esc(p.id)}">${esc(p.titulo)}</button>${statusPill(p)}</div>`).join(''):'<p class="hint">Nenhum conteúdo sem data.</p>'}</div>`;
+  $('cal-prev').onclick=()=>{state.calendarDate=new Date(y,m-1,1);renderCalendar(cardsVisible());};
+  $('cal-next').onclick=()=>{state.calendarDate=new Date(y,m+1,1);renderCalendar(cardsVisible());};
+  $('cal-now').onclick=()=>{state.calendarDate=new Date();renderCalendar(cardsVisible());};
+  bindCards($('calendar'));
+}
+  function renderCards(){
+  const admin=effectiveAdmin();if(state.view==='board'&&!admin)state.view='home';
+  $('admin-tools').hidden=!admin||state.view==='home';
+  $('work-filters').hidden=state.view==='home';$('nav-board').hidden=!admin;$('home-hero').hidden=state.view!=='home';
+  $('preview-banner').hidden=!state.preview;
+  if(state.preview){$('preview-banner').innerHTML=`<span><b>Prévia visual:</b> ${esc(state.persons.find(p=>p.user_id===state.previewAccess?.user_id)?.nome||'Cliente')} · permissões de fotos exigem teste real.</span>${btn('Sair da prévia','subtle','preview-exit')}`;$('preview-exit').onclick=exitPreview;}
+  $('studio-nav').querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===state.view);b.setAttribute('aria-current',b.dataset.view===state.view?'page':'false');});
+  for(const [view,id] of [['home','home'],['board','board'],['calendar','calendar'],['contents','cards']])$(id).hidden=state.view!==view;
+  const items=cardsVisible();
+  if(state.view==='home')renderHome();
+  else if(state.view==='board')renderBoard(items);
+  else if(state.view==='calendar')renderCalendar(items);
+  else{
+    $('cards').innerHTML=items.length?items.map(cardHTML).join(''):`<div class="view-empty" style="grid-column:1/-1"><h3>${admin?'Nenhuma publicação encontrada':'Novos conteúdos em preparação'}</h3><p>${admin?'Crie uma publicação ou altere os filtros.':'Quando a Grand Focus liberar materiais, eles aparecerão aqui.'}</p></div>`;
+    bindCards($('cards'));
   }
-  let pendingSign = new Map();
+  renderBulk();
+}
+
+    let pendingSign = new Map();
   let signTimer = null;
   function cacheSigned(path,asDownload,uri) {
     if(!uri)return;
@@ -306,55 +407,53 @@
     },{rootMargin:'300px'});
     images.forEach(img=>observer.observe(img));
   }
-  async function openPublication(id) {
-    const pub=state.pub.find(p=>p.id===id);if(!pub)throw Error('Conte\u00fado n\u00e3o encontrado.');
-    const links=(state.links.get(id)||[]).slice().sort((a,b)=>a.ordem-b.ordem);
-    const photos=await visiblePhotos(links.map(x=>x.foto_id));
-    const map=new Map(photos.map(p=>[p.id,p]));
-    const ordered=links.map(l=>map.get(l.foto_id)).filter(Boolean);
-    const isPreview=!isAvailable(pub);
-    const content=`<div class="detail-grid"><div>
-        <div class="detail-block"><small>OBJETIVO ESTRAT\u00c9GICO</small><h3>${esc(pub.titulo)}</h3><p class="prose">${esc(pub.objetivo||pub.descricao||'')}</p></div>
-        <div class="detail-block"><small>ORIENTA\u00c7\u00d5ES</small><p class="prose">${esc('Perfil: '+(TARGET_NAMES[pub.perfil_destino]||pub.perfil_destino))}${pub.data_sugerida?'\nData sugerida: '+dateBR(pub.data_sugerida):''}${pub.colaboracao?'\nPublica\u00e7\u00e3o em colabora\u00e7\u00e3o':''}${pub.colaboradores?'\nColaboradores: '+esc(pub.colaboradores):''}</p>
-        ${pub.orientacao_imagens?`<p class="prose">${esc(pub.orientacao_imagens)}</p>`:''}
-        ${pub.orientacao_capa?`<p class="prose">${esc(pub.orientacao_capa)}</p>`:''}</div>
-        <div class="detail-block"><small>LEGENDA PRONTA</small><div class="copy-box" id="caption-text">${esc([pub.legenda,pub.hashtags,pub.creditos?'Fotos: '+pub.creditos:''].filter(Boolean).join('\n\n'))}</div></div>
-        <div class="toolbar">${btn('Copiar legenda','primary','copy-caption')}${state.isAdmin?btn('Editar publica\u00e7\u00e3o','subtle','detail-edit'):''}</div>
-        ${isPreview?'<p class="hint">Pr\u00e9via de produ\u00e7\u00e3o. Downloads ficam dispon\u00edveis ap\u00f3s libera\u00e7\u00e3o.</p>':''}
-        </div><div>
-          <div class="detail-block"><small>FOTOGRAFIAS SELECIONADAS</small><h3>${ordered.length} imagem${ordered.length===1?'':'s'}</h3></div>
-          <div id="detail-photo-viewer" class="photo-viewer"></div>
-          <div class="toolbar" style="margin-top:18px" id="detail-more"></div>
-        </div></div>`;
-    modal(pub.titulo,content,btn('Fechar','subtle','detail-close')+(state.isAdmin?btn('Vincular fotos','primary','detail-pick'):isAvailable(pub)?btn('Baixar fotos em ZIP (at\u00e9 30)','primary','detail-zip'):''));
-    $('detail-close').onclick=closeModal;
-    $('copy-caption').onclick=()=>run(async()=>{
-      const full=[pub.legenda,pub.hashtags,pub.creditos?'Fotos: '+pub.creditos:''].filter(Boolean).join('\n\n');
-      if(!full.trim())throw Error('A legenda ainda n\u00e3o foi preenchida.');
-      await navigator.clipboard.writeText(full);notice('Legenda copiada!','success');
-    });
-    if(state.isAdmin){
-      $('detail-edit').onclick=()=>openEditor(pub);
-      $('detail-pick').onclick=()=>run(()=>openPicker(pub));
-    } else if(isAvailable(pub)) $('detail-zip').onclick=()=>run(()=>downloadZip(ordered,pub.titulo));
-    let offset=0;
-    const addMore=()=>{
-      const part=ordered.slice(offset,offset+24);offset+=part.length;
-      const wrap=$('detail-photo-viewer');
-      wrap.insertAdjacentHTML('beforeend',part.map((f,i)=>`<figure><img data-photo-path="${esc(f.thumb_path||f.storage_path)}" alt="Fotografia ${offset-part.length+i+1}" loading="lazy">
-        <figcaption><span>${offset-part.length+i+1} / ${ordered.length}</span>${isAvailable(pub)?`<button type="button" class="btn tiny" data-download="${esc(f.id)}">Baixar</button>`:''}</figcaption></figure>`).join(''));
-      hydrateImages(wrap);
-      wrap.querySelectorAll('[data-download]').forEach(button=>{if(button.dataset.bound)return;button.dataset.bound='1';
-        button.onclick=()=>run(()=>downloadSingle(map.get(button.dataset.download)));
-      });
-      const more=$('detail-more');
-      more.innerHTML=offset<ordered.length?btn(`Mostrar mais ${Math.min(24,ordered.length-offset)} fotos`,'subtle','load-more'):'';
-      if($('load-more'))$('load-more').onclick=addMore;
-    };
-    if(ordered.length)addMore();
-    else $('detail-photo-viewer').innerHTML='<p class="hint">Nenhuma fotografia vinculada ou autorizada para este acesso.</p>';
-  }
-  async function downloadSingle(photo) {
+function closeLightbox(){
+  state.lightbox=null;if($('lightbox')){$('lightbox').hidden=true;$('lightbox-img').removeAttribute('src');}
+}
+  function showLightbox(photos,index=0,original=false,coverId=null){
+  if(!photos.length)return;state.lightbox={photos,index,original,coverId,seq:0};$('lightbox').hidden=false;renderLightbox();
+}
+  function moveLightbox(delta){
+  const l=state.lightbox;if(!l)return;l.index=Math.min(l.photos.length-1,Math.max(0,l.index+delta));renderLightbox();
+}
+  function renderLightbox(){
+  const l=state.lightbox;if(!l)return;const seq=++l.seq,p=l.photos[l.index],img=$('lightbox-img');img.removeAttribute('src');img.alt='Carregando fotografia';
+  $('lightbox-prev').disabled=l.index===0;$('lightbox-next').disabled=l.index===l.photos.length-1;
+  $('lightbox-label').textContent=`${l.index+1} de ${l.photos.length}${p.id===l.coverId?' · Capa':''}${p.nome_original?' · '+p.nome_original:''}`;
+  const options=l.original?[p.storage_path,p.thumb_path]:[p.thumb_path||p.storage_path];
+  run(async()=>{let url=null;for(const path of [...new Set(options.filter(Boolean))]){url=await signedUrl(path);if(url)break;}if(state.lightbox!==l||l.seq!==seq)return;if(url){img.src=url;img.alt='Fotografia ampliada';}else img.alt='Fotografia indisponível para este acesso';});
+}
+  async function openPublication(id){
+  const pub=visiblePublications().find(p=>p.id===id);if(!pub)throw Error('Conteúdo não encontrado para esta visualização.');
+  const links=(state.links.get(id)||[]).slice().sort((a,b)=>a.ordem-b.ordem),photos=await visiblePhotos(links.map(x=>x.foto_id)),map=new Map(photos.map(p=>[p.id,p]));
+  const ordered=links.map(l=>map.get(l.foto_id)).filter(Boolean),admin=effectiveAdmin(),available=isAvailable(pub),coverId=pub.capa_foto_id||ordered[0]?.id;
+  const full=[pub.legenda,pub.hashtags,pub.creditos?'Fotos: '+pub.creditos:''].filter(Boolean).join('\n\n');
+  const content=`<div class="detail-grid"><div>
+  <div class="detail-block">${statusPill(pub)}${pub.subtitulo?`<h3>${esc(pub.subtitulo)}</h3>`:''}${pub.campanha?`<p class="hint">${esc(pub.campanha)}</p>`:''}${pub.objetivo?`<small>OBJETIVO ESTRATÉGICO</small><p class="prose">${esc(pub.objetivo)}</p>`:''}${pub.descricao?`<small>DESCRIÇÃO</small><p class="prose">${esc(pub.descricao)}</p>`:''}</div>
+  <div class="detail-block"><small>COMO PUBLICAR</small><div class="detail-meta"><div><small>Perfil de destino</small><b>${esc(TARGET_NAMES[pub.perfil_destino]||pub.perfil_destino)}</b></div><div><small>Formato</small><b>${esc(FORMAT_NAMES[pub.formato]||pub.formato)}</b></div><div><small>Data sugerida</small><b>${pub.data_sugerida?dateBR(pub.data_sugerida):'A definir'}</b></div><div><small>Colaboração</small><b>${pub.colaboracao?'Sim, publicação em colaboração':'Não obrigatória'}</b></div></div>${pub.colaboradores?`<small>PERFIS PARA MARCAR OU CONVIDAR</small><p class="prose">${esc(pub.colaboradores)}</p>`:''}${pub.orientacao_imagens?`<small>SEQUÊNCIA E USO DAS FOTOS</small><p class="prose">${esc(pub.orientacao_imagens)}</p>`:''}${pub.orientacao_capa?`<small>ORIENTAÇÃO DE CAPA</small><p class="prose">${esc(pub.orientacao_capa)}</p>`:''}</div>
+  <div class="detail-block"><small>LEGENDA PRONTA</small><div class="copy-box" id="caption-text">${esc(full||'Legenda em preparação.')}</div><div class="toolbar" style="margin-top:10px">${btn('Copiar legenda','primary','copy-caption')}</div></div>
+  ${admin?`<div class="toolbar">${btn('Editar publicação','subtle','detail-edit')}${btn('Vincular fotos','primary','detail-pick')}</div><p class="hint">Criada: ${dateBR(pub.criado_em)} · Atualizada: ${dateBR(pub.atualizado_em)}${pub.disponibilizado_em?' · Disponibilizada: '+dateBR(pub.disponibilizado_em):''}</p>`:''}
+  ${!available?'<p class="hint">Material em preparação. Os downloads são liberados quando a publicação estiver disponível.</p>':''}</div>
+  <div><div class="detail-block"><small>SEQUÊNCIA DE PUBLICAÇÃO</small><h3>${ordered.length} imagem${ordered.length===1?'':'s'}</h3><p class="hint">A numeração indica a ordem sugerida. Toque numa fotografia para ampliar.</p></div><div id="detail-photo-viewer" class="photo-viewer"></div><div class="toolbar" id="detail-more" style="margin-top:15px"></div>${links.length>ordered.length?'<p class="hint">Algumas imagens não estão disponíveis para este acesso.</p>':''}</div></div>`;
+  modal(pub.titulo,content,btn('Fechar','subtle','detail-close')+(available&&ordered.length?btn('Baixar fotos em ZIP (até 30)','primary','detail-zip'):''));
+  $('detail-close').onclick=closeModal;
+  $('copy-caption').disabled=!full.trim();$('copy-caption').onclick=()=>run(async()=>{if(!full.trim())throw Error('A legenda ainda não foi preenchida.');await navigator.clipboard.writeText(full);notice('Legenda copiada!','success');});
+  if(admin){$('detail-edit').onclick=()=>openEditor(pub);$('detail-pick').onclick=()=>run(()=>openPicker(pub));}
+  if($('detail-zip'))$('detail-zip').onclick=()=>run(()=>downloadZip(ordered,pub.titulo));
+  let offset=0;
+  const addMore=()=>{
+    const part=ordered.slice(offset,offset+24),first=offset;offset+=part.length;
+    const wrap=$('detail-photo-viewer');
+    wrap.insertAdjacentHTML('beforeend',part.map((f,i)=>`<figure>${f.id===coverId?'<span class="cover-label">Capa sugerida</span>':''}<button class="photo-open" data-preview-index="${first+i}" aria-label="Ampliar fotografia ${first+i+1}"><img data-photo-path="${esc(f.thumb_path||f.storage_path)}" alt="Fotografia ${first+i+1}" loading="lazy"></button><figcaption><span>${first+i+1} / ${ordered.length}</span>${available?`<button type="button" class="btn tiny" data-download="${esc(f.id)}">Baixar</button>`:''}</figcaption></figure>`).join(''));
+    hydrateImages(wrap);
+    wrap.querySelectorAll('[data-preview-index]').forEach(button=>button.onclick=()=>showLightbox(ordered,Number(button.dataset.previewIndex),available,coverId));
+    wrap.querySelectorAll('[data-download]').forEach(button=>button.onclick=()=>run(()=>downloadSingle(map.get(button.dataset.download))));
+    const more=$('detail-more');more.innerHTML=offset<ordered.length?btn(`Mostrar mais ${Math.min(24,ordered.length-offset)} fotos`,'subtle','load-more'):'';
+    if($('load-more'))$('load-more').onclick=addMore;
+  };
+  if(ordered.length)addMore();else $('detail-photo-viewer').innerHTML='<p class="hint">Nenhuma fotografia vinculada ou autorizada para este acesso.</p>';
+}
+    async function downloadSingle(photo) {
     if(!photo)throw Error('Imagem indispon\u00edvel para este acesso.');
     const target=await signedUrl(photo.storage_path,photo.nome_original||'grandfocus-foto.jpg');
     if(!target)throw Error('N\u00e3o foi poss\u00edvel autorizar o download.');
@@ -385,7 +484,7 @@
   }
 
   async function openProjectManager() {
-    if(!state.isAdmin)return;
+    if(!effectiveAdmin())return;
     const options=state.schools.map(e=>`<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('');
     const projects=state.projects.map(p=>`<div class="list-item"><span><b>${esc(p.nome)}</b><br><small>${esc(state.schools.find(e=>e.id===p.escola_id)?.nome)} \u00b7 ${p.ativo?'Habilitado':'Desabilitado'}</small></span>${btn('Gerenciar','tiny','')}<input type="hidden" value="${esc(p.id)}"></div>`).join('');
     modal('Projetos e acessos',`<div class="form-stack">
@@ -469,7 +568,8 @@
     return `<label class="field">${esc(label)}<input data-field="${esc(name)}" type="${esc(type)}" value="${esc(value)}"></label>`;
   }
   function openEditor(pub) {
-    if(!state.isAdmin)return;
+    if(!effectiveAdmin())return;
+    if(!state.projects.length){notice('Crie um projeto em Projetos e acessos primeiro.','error');return;}
     const item=pub||{projeto_id:state.projectId,perfil_destino:'escola',formato:'carrossel',status:'rascunho',creditos:'Grand Focus Fotografia',colaboracao:false,mostrar_previa:false};
     const statusOptions=STATES.map(x=>[x,STATE_NAMES[x]]);
     const projectOptions=state.projects.map(x=>[x.id,x.nome]);
@@ -519,7 +619,7 @@
       if(pub && !(state.links.get(pub.id)||[]).length)throw Error('Vincule fotografias antes de disponibilizar.');
       if(!pub)throw Error('Primeiro salve o rascunho e vincule as fotografias.');
     }
-    if(values.status==='disponivel'&&(!pub||!pub.disponibilizado_em))values.disponibilizado_em=new Date().toISOString();
+    if(['disponivel','publicado'].includes(values.status)&&(!pub||!pub.disponibilizado_em))values.disponibilizado_em=new Date().toISOString();
     if(values.status!=='em_producao')values.mostrar_previa=false;
     let r;
     if(pub)r=await state.db.from('gf_conteudo_publicacoes').update(values).eq('id',pub.id).select('id').single();
@@ -528,7 +628,7 @@
     state.projectId=values.projeto_id;
     closeModal();renderProjectsSelect();await loadPublications();
     notice('Publica\u00e7\u00e3o salva.','success');
-    if(!pub)await openPicker(state.pub.find(x=>x.id===r.data.id));
+    if(!pub)await openPicker(state.pub.find(x=>x.id===r.data.id));else await openPublication(pub.id);
   }
   async function clonePublication(pub) {
     const src={...pub};
@@ -544,132 +644,120 @@
     closeModal();await loadPublications();notice('C\u00f3pia criada como rascunho.','success');
   }
 
-  async function openPicker(pub) {
-    if(!state.isAdmin||!pub)return;
-    const project=state.projects.find(p=>p.id===pub.projeto_id);
-    if(!project)throw Error('Projeto indispon\u00edvel.');
-    const events=await state.db.from('eventos').select('id,nome,escola_id').eq('escola_id',project.escola_id).order('nome');
-    check(events,'Eventos da escola');
-    state.picker={pub,project,events:events.data||[],eventId:events.data?.[0]?.id||null,folder:'',page:0,total:0,selected:new Set((state.links.get(pub.id)||[]).map(x=>x.foto_id)),cover:pub.capa_foto_id,photos:[],busy:false};
-    modal('Fotografias: '+pub.titulo,`<div class="form-stack"><p class="hint">Somente galerias da escola selecionada. Adicionar ou remover aqui modifica os v\u00ednculos da publica\u00e7\u00e3o, nunca os arquivos originais.</p>
-      <div class="picker-toolbar"><select id="picker-event">${state.picker.events.map(e=>`<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('')}</select>
-        <select id="picker-folder"><option value="">Todas as pastas</option></select>${btn('Selecionar pasta inteira','subtle','picker-all')}</div>
-      <p class="picker-notice"><b id="picker-count">${state.picker.selected.size}</b> fotos selecionadas \u00b7 <span id="picker-cover">${state.picker.cover?'capa definida':'sem capa definida'}</span></p>
-      <div class="photo-grid" id="picker-grid"></div><div class="toolbar" id="picker-page"></div>
-      <p class="hint">Carregamento paginado em grupos de 48 miniaturas. Voc\u00ea pode selecionar uma pasta inteira sem baixar as fotos.</p></div>`,
-      btn('Cancelar','subtle','picker-cancel')+btn('Salvar v\u00ednculos','primary','picker-save'));
-    $('picker-event').onchange=()=>run(async()=>{state.picker.eventId=$('picker-event').value;state.picker.page=0;await loadPickerFolders();await loadPickerPage();});
-    $('picker-folder').onchange=()=>run(async()=>{state.picker.folder=$('picker-folder').value;state.picker.page=0;await loadPickerPage();});
-    $('picker-all').onclick=()=>run(selectEntireFolder);
-    $('picker-cancel').onclick=()=>run(()=>openEditor(pub));
-    $('picker-save').onclick=()=>run(savePhotoLinks);
-    await loadPickerFolders();await loadPickerPage();
-  }
-  async function loadPickerFolders() {
-    const s=state.picker;
-    if(!s?.eventId)return;
-    const r=await state.db.from('evento_subpastas').select('nome').eq('evento_id',s.eventId).order('nome');
-    // Events without named folders are supported. A folderless event remains selectable.
-    const names=r.error?[]:[...new Set((r.data||[]).map(x=>x.nome).filter(Boolean))];
-    $('picker-folder').innerHTML='<option value="">Todas as pastas</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
-    s.folder='';
-  }
-  function buildPhotoQuery(s) {
-    let q=state.db.from('fotos').select('id,storage_path,thumb_path,subpasta,nome_original',{count:'exact'}).eq('evento_id',s.eventId);
-    if(s.folder)q=q.eq('subpasta',s.folder);
-    return q.order('id',{ascending:true});
-  }
-  async function loadPickerPage() {
-    const s=state.picker;if(!s||!$('picker-grid'))return;
-    if(!s.eventId){$('picker-grid').innerHTML='<p class="hint">Nenhum \u00e1lbum dessa escola para selecionar.</p>';return;}
-    const response=await buildPhotoQuery(s).range(s.page*PAGE_SIZE,(s.page+1)*PAGE_SIZE-1);
-    check(response,'Fotografias do \u00e1lbum');
-    s.photos=response.data||[];s.total=response.count??s.photos.length;
-    $('picker-grid').innerHTML=s.photos.map(f=>`<div>
-      <button type="button" class="photo-option${s.selected.has(f.id)?' on':''}" data-pick="${esc(f.id)}" aria-pressed="${s.selected.has(f.id)}">
-        <img data-photo-path="${esc(f.thumb_path||f.storage_path)}" loading="lazy" alt="Miniatura ${esc(f.nome_original||f.id)}"><span>${s.selected.has(f.id)?'Selecionada':'Selecionar'} \u00b7 ${esc(f.nome_original||'Foto')}</span>
-      </button><button type="button" class="btn tiny full" data-cover="${esc(f.id)}">${s.cover===f.id?'Capa atual':'Definir capa'}</button><div class="photo-shift" data-photo-order="${esc(f.id)}"></div></div>`).join('')||'<p class="hint">Nenhuma foto nessa pasta.</p>';
-    $('picker-grid').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
-      const id=b.dataset.pick;
-      if(s.selected.has(id)) {s.selected.delete(id);if(s.cover===id)s.cover=null;}
-      else s.selected.add(id);
-      updatePickerCount();refreshPickerItems();
-    });
-    $('picker-grid').querySelectorAll('[data-cover]').forEach(b=>b.onclick=()=>{
-      const id=b.dataset.cover;s.selected.add(id);s.cover=id;
-      updatePickerCount();refreshPickerItems();
-    });
-    $('picker-page').innerHTML=`<span class="hint">${s.total?s.page*PAGE_SIZE+1:0}-${Math.min(s.total,(s.page+1)*PAGE_SIZE)} de ${s.total}</span>
-      ${btn('Anterior','subtle','picker-prev')}${btn('Pr\u00f3ximas fotos','subtle','picker-next')}`;
-    $('picker-prev').disabled=s.page===0;
-    $('picker-next').disabled=(s.page+1)*PAGE_SIZE>=s.total;
-    $('picker-prev').onclick=()=>run(async()=>{s.page--;await loadPickerPage();});
-    $('picker-next').onclick=()=>run(async()=>{s.page++;await loadPickerPage();});
-    updatePickerCount();refreshPickerItems();hydrateImages($('picker-grid'));
-  }
-  function updatePickerCount() {
-    if(!state.picker||!$('picker-count'))return;
-    $('picker-count').textContent=state.picker.selected.size;
-    $('picker-cover').textContent=state.picker.cover?'capa definida':'sem capa definida';
-  }
+async function openPicker(pub){
+  if(!effectiveAdmin()||!pub)return;
+  const project=state.projects.find(p=>p.id===pub.projeto_id);if(!project)throw Error('Projeto indisponível.');
+  const events=await state.db.from('eventos').select('id,nome,escola_id').eq('escola_id',project.escola_id).order('nome');check(events,'Eventos da escola');
+  const selected=new Set((state.links.get(pub.id)||[]).map(x=>x.foto_id));
+  state.picker={pub,project,events:events.data||[],eventId:events.data?.[0]?.id||null,folder:'',query:'',page:0,total:0,selected,cover:pub.capa_foto_id,photos:[],cache:new Map(),selectedPage:0,seq:0,selectedSeq:0,busy:false};
+  modal('Fotografias: '+pub.titulo,`<div class="form-stack">
+  <section class="mini-section"><h3>Sequência selecionada</h3><p class="hint">Arraste as fotos para reorganizar ou use as setas. Definir a capa coloca a foto na primeira posição. Os arquivos originais não são alterados.</p>
+  <p class="picker-notice"><b id="picker-count">${selected.size}</b> fotos selecionadas · <span id="picker-cover">${pub.capa_foto_id?'capa definida':'sem capa definida'}</span></p><div id="selected-strip" class="selected-strip"></div><div id="selected-pages" class="toolbar"></div></section>
+  <section class="mini-section"><h3>Acervo da escola</h3><div class="picker-toolbar"><select id="picker-event" aria-label="Álbum">${state.picker.events.map(e=>`<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('')}</select><select id="picker-folder" aria-label="Pasta"><option value="">Todas as pastas</option></select>${btn('Selecionar pasta inteira','subtle','picker-all')}</div>
+  <div class="picker-search"><input id="picker-search" type="search" placeholder="Buscar por nome do arquivo" aria-label="Buscar fotografia">${btn('Buscar','subtle','picker-find')}</div>
+  <p class="hint">Clique nas miniaturas para selecionar. Use Ampliar para conferir ou Capa para definir a primeira imagem.</p><div class="photo-grid" id="picker-grid"></div><div class="toolbar" id="picker-page"></div></section></div>`,btn('Cancelar','subtle','picker-cancel')+btn('Salvar vínculos','primary','picker-save'));
+  $('picker-event').onchange=()=>run(async()=>{state.picker.eventId=$('picker-event').value;state.picker.page=0;state.picker.query='';$('picker-search').value='';await loadPickerFolders();await loadPickerPage();});
+  $('picker-folder').onchange=()=>run(async()=>{state.picker.folder=$('picker-folder').value;state.picker.page=0;await loadPickerPage();});
+  const find=()=>run(async()=>{state.picker.query=$('picker-search').value.trim();state.picker.page=0;await loadPickerPage();});
+  $('picker-find').onclick=find;$('picker-search').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find();}};
+  $('picker-all').onclick=()=>run(selectEntireFolder);$('picker-cancel').onclick=()=>run(()=>openPublication(pub.id));$('picker-save').onclick=()=>run(savePhotoLinks);
+  await loadPickerFolders();await loadPickerPage();
+}
+  async function loadPickerFolders(){
+  const s=state.picker;if(!s?.eventId)return;
+  const r=await state.db.from('evento_subpastas').select('nome').eq('evento_id',s.eventId).order('nome');
+  if(state.picker!==s||!$('picker-folder'))return;
+  const names=r.error?[]:[...new Set((r.data||[]).map(x=>x.nome).filter(Boolean))];$('picker-folder').innerHTML='<option value="">Todas as pastas</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');s.folder='';
+}
+  function buildPhotoQuery(s){
+  let q=state.db.from('fotos').select('id,storage_path,thumb_path,subpasta,nome_original',{count:'exact'}).eq('evento_id',s.eventId);
+  if(s.folder)q=q.eq('subpasta',s.folder);
+  if(s.query)q=q.ilike('nome_original','%'+s.query.replace(/[\\%_]/g,'\\$&')+'%');
+  return q.order('id',{ascending:true});
+}
+  async function loadPickerPage(){
+  const s=state.picker;if(!s||!$('picker-grid'))return;
+  const seq=++s.seq;
+  if(!s.eventId){$('picker-grid').innerHTML='<p class="hint">Nenhum álbum dessa escola.</p>';refreshPickerItems();return;}
+  $('picker-grid').innerHTML='<p class="hint">Carregando fotografias...</p>';
+  const response=await buildPhotoQuery(s).range(s.page*PAGE_SIZE,(s.page+1)*PAGE_SIZE-1);check(response,'Fotografias do álbum');
+  if(state.picker!==s||seq!==s.seq||!$('picker-grid'))return;
+  s.photos=response.data||[];s.total=response.count??s.photos.length;
+  s.photos.forEach(f=>s.cache.set(f.id,f));
+  $('picker-grid').innerHTML=s.photos.map(f=>`<div><button type="button" class="photo-option" data-pick="${esc(f.id)}"><img data-photo-path="${esc(f.thumb_path||f.storage_path)}" loading="lazy" alt="Miniatura ${esc(f.nome_original||f.id)}"><span></span></button><div class="picker-tools"><button type="button" class="btn tiny" data-enlarge="${esc(f.id)}">Ampliar</button><button type="button" class="btn tiny" data-cover="${esc(f.id)}">Capa</button></div></div>`).join('')||'<p class="hint">Nenhuma fotografia encontrada.</p>';
+  $('picker-grid').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const id=b.dataset.pick;if(s.selected.has(id)){s.selected.delete(id);if(s.cover===id)s.cover=null;}else{if(s.selected.size>=10000){notice('Limite de 10 mil imagens atingido.','error');return;}s.selected.add(id);}refreshPickerItems();});
+  $('picker-grid').querySelectorAll('[data-cover]').forEach(b=>b.onclick=()=>setPickerCover(b.dataset.cover));
+  $('picker-grid').querySelectorAll('[data-enlarge]').forEach(b=>b.onclick=()=>showLightbox(s.photos,s.photos.findIndex(f=>f.id===b.dataset.enlarge),true,s.cover));
+  $('picker-page').innerHTML=`<span class="hint">${s.total?s.page*PAGE_SIZE+1:0}–${Math.min(s.total,(s.page+1)*PAGE_SIZE)} de ${s.total}</span>${btn('Anterior','subtle','picker-prev')}${btn('Próximas fotos','subtle','picker-next')}`;
+  $('picker-prev').disabled=s.page===0;$('picker-next').disabled=(s.page+1)*PAGE_SIZE>=s.total;
+  $('picker-prev').onclick=()=>run(async()=>{s.page--;await loadPickerPage();});$('picker-next').onclick=()=>run(async()=>{s.page++;await loadPickerPage();});
+  refreshPickerItems();hydrateImages($('picker-grid'));
+}
+  function setPickerCover(id){
+  const s=state.picker;if(!s)return;if(!s.selected.has(id)&&s.selected.size>=10000){notice('Limite de 10 mil imagens atingido.','error');return;}
+  s.cover=id;s.selected=new Set([id,...[...s.selected].filter(x=>x!==id)]);s.selectedPage=0;refreshPickerItems();
+}
+  function shiftSelected(id,delta){
+  const s=state.picker,ids=[...s.selected],index=ids.indexOf(id),next=index+delta;
+  if(index<0||next<0||next>=ids.length)return;[ids[index],ids[next]]=[ids[next],ids[index]];s.selected=new Set(ids);refreshPickerItems();
+}
+  function reorderSelected(from,to){
+  const s=state.picker,ids=[...s.selected],a=ids.indexOf(from),b=ids.indexOf(to);if(a<0||b<0||a===b)return;
+  ids.splice(a,1);ids.splice(b,0,from);s.selected=new Set(ids);refreshPickerItems();
+}
+  function updatePickerCount(){
+  const s=state.picker;if(!s||!$('picker-count'))return;$('picker-count').textContent=s.selected.size;$('picker-cover').textContent=s.cover?'capa definida':'sem capa definida';
+}
   function refreshPickerItems(){
-    if(!state.picker||!$('picker-grid'))return;
-    $('picker-grid').querySelectorAll('[data-pick]').forEach(b=>{
-      const selected=state.picker.selected.has(b.dataset.pick);
-      b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected));
-      b.querySelector('span').textContent=(selected?'Selecionada':'Selecionar')+' \u00b7 '+(state.picker.photos.find(f=>f.id===b.dataset.pick)?.nome_original||'Foto');
-    });
-    $('picker-grid').querySelectorAll('[data-cover]').forEach(b=>b.textContent=b.dataset.cover===state.picker.cover?'Capa atual':'Definir capa');
-    const selected=[...state.picker.selected];
-    $('picker-grid').querySelectorAll('[data-photo-order]').forEach(el=>{
-      const photoId=el.dataset.photoOrder;
-      const index=selected.indexOf(photoId);
-      if(index<0) {el.replaceChildren();return;}
-      el.innerHTML=`<span>Ordem ${index+1}/${selected.length}</span><button type="button" title="Mover antes" data-shift="-1" ${index===0?'disabled':''}>&uarr;</button><button type="button" title="Mover depois" data-shift="1" ${index===selected.length-1?'disabled':''}>&darr;</button>`;
-      el.querySelectorAll('[data-shift]').forEach(button=>button.onclick=()=>{
-        const delta=Number(button.dataset.shift), next=index+delta;
-        if(next<0||next>=selected.length)return;
-        [selected[index],selected[next]]=[selected[next],selected[index]];
-        state.picker.selected=new Set(selected);
-        refreshPickerItems();
-      });
-    });
-  }
-  async function selectEntireFolder() {
-    const s=state.picker;
-    if(!s?.eventId)throw Error('Escolha um \u00e1lbum primeiro.');
-    if(!confirm(s.folder?'Selecionar todas as fotos desta pasta?':'Selecionar todas as fotos deste \u00e1lbum?'))return;
-    $('picker-all').disabled=true;
-    try{
-      let ids=[];
-      for(let page=0;page<100;page++){
-        let q=state.db.from('fotos').select('id').eq('evento_id',s.eventId);
-        if(s.folder)q=q.eq('subpasta',s.folder);
-        const r=await q.order('id').range(page*200,(page+1)*200-1);
-        check(r,'Selecionar pasta');const one=r.data||[];ids.push(...one.map(x=>x.id));
-        if(one.length<200)break;
-        if(page===99)throw Error('Esta pasta excede o limite de 20 mil fotos; divida a selecao.');
-      }
-      if(new Set([...s.selected,...ids]).size>10000)throw Error('Esta selecao excede o limite seguro de 10 mil fotografias por publicacao. Divida o material.');
-      ids.forEach(id=>s.selected.add(id));
-      updatePickerCount();refreshPickerItems();notice(ids.length+' fotografias adicionadas \u00e0 sele\u00e7\u00e3o.','success');
-    }finally{$('picker-all').disabled=false;}
-  }
-  async function savePhotoLinks() {
-    const s=state.picker;if(!s||s.busy)return;
-    s.busy=true;$('picker-save').disabled=true;
-    try{
-      const newIds=[...s.selected];
-      const cover=s.cover&&s.selected.has(s.cover)?s.cover:newIds[0]||null;
-      const r=await state.db.rpc('gf_conteudo_salvar_fotos',{
-        p_publicacao:s.pub.id,p_fotos:newIds,p_capa:cover
-      });
-      check(r,'Salvar fotografias e capa');
-      closeModal();await loadPublications();notice('V\u00ednculos e capa salvos. Nenhuma fotografia original foi modificada.','success');
-    }finally{s.busy=false;if($('picker-save'))$('picker-save').disabled=false;}
-  }
-
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').hidden)closeModal();});
+  const s=state.picker;if(!s||!$('picker-grid'))return;
+  updatePickerCount();
+  $('picker-grid').querySelectorAll('[data-pick]').forEach(b=>{const selected=s.selected.has(b.dataset.pick);b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected));b.querySelector('span').textContent=(selected?'Selecionada · ':'Selecionar · ')+(s.cache.get(b.dataset.pick)?.nome_original||'Foto');});
+  $('picker-grid').querySelectorAll('[data-cover]').forEach(b=>b.textContent=b.dataset.cover===s.cover?'Capa atual':'Capa');
+  void run(renderSelectedStrip);
+}
+  async function renderSelectedStrip(){
+  const s=state.picker,root=$('selected-strip');if(!s||!root)return;
+  const seq=++s.selectedSeq,all=[...s.selected],size=24;
+  s.selectedPage=Math.min(s.selectedPage,Math.max(0,Math.ceil(all.length/size)-1));
+  const start=s.selectedPage*size,ids=all.slice(start,start+size),missing=ids.filter(id=>!s.cache.has(id));
+  if(missing.length){const photos=await visiblePhotos(missing);photos.forEach(p=>s.cache.set(p.id,p));}
+  if(state.picker!==s||seq!==s.selectedSeq||!$('selected-strip'))return;
+  root.innerHTML=ids.length?ids.map((id,i)=>{const p=s.cache.get(id);return `<div class="selected-thumb" draggable="true" data-selected="${esc(id)}"><button class="photo-open" data-selected-preview="${esc(id)}" aria-label="Ampliar foto ${start+i+1}">${p?`<img data-photo-path="${esc(p.thumb_path||p.storage_path)}" alt="Foto ${start+i+1}">`:'Foto indisponível'}</button><div class="thumb-caption"><strong>${start+i+1}${id===s.cover?' · Capa':''}</strong><button data-remove="${esc(id)}" aria-label="Remover vínculo">×</button></div><div class="thumb-tools"><button data-shift="-1" ${start+i===0?'disabled':''} aria-label="Mover antes">←</button><button data-shift="1" ${start+i===all.length-1?'disabled':''} aria-label="Mover depois">→</button><button data-set-cover="${esc(id)}" class="${id===s.cover?'thumb-cover':''}">Capa</button></div></div>`;}).join(''):'<p class="hint">Selecione fotografias no acervo abaixo para montar seu carrossel.</p>';
+  root.querySelectorAll('[data-selected]').forEach(el=>{
+    const id=el.dataset.selected;
+    el.ondragstart=e=>{e.dataTransfer.setData('text/plain',id);el.classList.add('dragging');};el.ondragend=()=>el.classList.remove('dragging');
+    el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();reorderSelected(e.dataTransfer.getData('text/plain'),id);};
+    el.querySelectorAll('[data-shift]').forEach(b=>b.onclick=()=>shiftSelected(id,Number(b.dataset.shift)));
+    el.querySelector('[data-remove]').onclick=()=>{s.selected.delete(id);if(s.cover===id)s.cover=null;refreshPickerItems();};
+    el.querySelector('[data-set-cover]').onclick=()=>setPickerCover(id);
+    el.querySelector('[data-selected-preview]').onclick=()=>{const available=ids.map(id=>s.cache.get(id)).filter(Boolean);const i=available.findIndex(p=>p.id===id);if(i>=0)showLightbox(available,i,true,s.cover);};
+  });
+  $('selected-pages').innerHTML=all.length>size?`${btn('‹ Seleção anterior','subtle','sel-prev')}<span class="hint">${start+1}–${Math.min(start+size,all.length)} de ${all.length}</span>${btn('Próxima seleção ›','subtle','sel-next')}`:'';
+  if($('sel-prev')){$('sel-prev').disabled=start===0;$('sel-next').disabled=start+size>=all.length;$('sel-prev').onclick=()=>{s.selectedPage--;void run(renderSelectedStrip);};$('sel-next').onclick=()=>{s.selectedPage++;void run(renderSelectedStrip);};}
+  hydrateImages(root);
+}
+  async function selectEntireFolder(){
+  const s=state.picker;if(!s?.eventId)throw Error('Escolha um álbum primeiro.');
+  if(!confirm(s.folder?'Selecionar todas as fotos desta pasta, ignorando a busca?':'Selecionar todas as fotos deste álbum, ignorando a busca?'))return;
+  $('picker-all').disabled=true;
+  try{
+    let ids=[];for(let page=0;page<100;page++){let q=state.db.from('fotos').select('id').eq('evento_id',s.eventId);if(s.folder)q=q.eq('subpasta',s.folder);const r=await q.order('id').range(page*200,(page+1)*200-1);check(r,'Selecionar pasta');const one=r.data||[];ids.push(...one.map(x=>x.id));if(one.length<200)break;if(page===99)throw Error('Esta pasta excede o limite de 20 mil fotos; divida a seleção.');}
+    if(state.picker!==s||!$('picker-grid'))return;
+    if(new Set([...s.selected,...ids]).size>10000)throw Error('Esta seleção excede o limite de 10 mil fotos por publicação.');
+    ids.forEach(id=>s.selected.add(id));refreshPickerItems();notice(ids.length+' fotografias adicionadas à seleção.','success');
+  }finally{if($('picker-all'))$('picker-all').disabled=false;}
+}
+  async function savePhotoLinks(){
+  const s=state.picker;if(!effectiveAdmin()||!s||s.busy)return;
+  if(isAvailable(s.pub)&&!s.selected.size)throw Error('Uma publicação disponível precisa ter pelo menos uma foto. Altere o status antes de remover todas.');
+  s.busy=true;$('picker-save').disabled=true;
+  try{
+    const newIds=[...s.selected],cover=s.cover&&s.selected.has(s.cover)?s.cover:newIds[0]||null;
+    const r=await state.db.rpc('gf_conteudo_salvar_fotos',{p_publicacao:s.pub.id,p_fotos:newIds,p_capa:cover});check(r,'Salvar fotografias e capa');
+    closeModal();await loadPublications();notice('Vínculos e capa salvos. Nenhuma fotografia original foi modificada.','success');await openPublication(s.pub.id);
+  }finally{s.busy=false;if($('picker-save'))$('picker-save').disabled=false;}
+}
+  document.addEventListener('keydown',e=>{if(state.lightbox){if(e.key==='Escape')closeLightbox();else if(e.key==='ArrowLeft')moveLightbox(-1);else if(e.key==='ArrowRight')moveLightbox(1);return;}if(e.key==='Escape'&&!$('dialog').hidden)closeModal();});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
   else init();
 })();

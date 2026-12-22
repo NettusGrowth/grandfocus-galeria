@@ -15,6 +15,7 @@
     tab.innerHTML=icon+'<span>'+label+'</span>';
     tab.addEventListener('click',()=>{
       if(prefix==='admin')setAdminTab(TAB);
+      else if(prefix==='resp')setRespTab(TAB);
       else setEscolaTab(TAB);
       const iframe=document.getElementById(prefix+'-central-conteudo-iframe');
       if(iframe&&!iframe.src)iframe.src='/central-conteudo/';
@@ -22,14 +23,14 @@
     const before=menu.querySelector('.tab[data-tab="comunidade"]')||null;
     menu.insertBefore(tab,before);
     const panel=document.createElement('div');
-    panel.className=prefix==='admin'?'admin-tab':'escola-tab';
-    panel.id=prefix==='admin'?'admintab-'+TAB:'escolatab-'+TAB;
+    panel.className=prefix==='admin'?'admin-tab':prefix==='resp'?'resp-tab':'escola-tab';
+    panel.id=prefix==='admin'?'admintab-'+TAB:prefix==='resp'?'resptab-'+TAB:'escolatab-'+TAB;
     panel.style.display='none';
     const iframe=document.createElement('iframe');
     iframe.id=prefix+'-central-conteudo-iframe';
     iframe.title=label;
     iframe.loading='lazy';
-    iframe.style.cssText='width:100%;border:0;display:block;min-height:680px;height:calc(100vh - 125px);background:#110c10;border-radius:10px';
+    iframe.style.cssText='width:100%;border:0;display:block;min-height:680px;height:calc(100vh - 125px);background:#f8f4ee;border-radius:10px';
     iframe.referrerPolicy='same-origin';
     panel.appendChild(iframe);
     body.appendChild(panel);
@@ -37,21 +38,24 @@
   async function updateMenu() {
     const adminTab=document.querySelector('#view-admin .tab[data-tab="'+TAB+'"]');
     const schoolTab=document.querySelector('#view-escola .tab[data-tab="'+TAB+'"]');
+    const respTab=document.querySelector('#view-responsavel .tab[data-tab="'+TAB+'"]');
+    if(respTab)respTab.style.display='none';
     if(adminTab)adminTab.style.display='none';
     if(schoolTab)schoolTab.style.display='none';
     if(typeof meuPerfil==='undefined'||!meuPerfil||typeof db==='undefined'||!db)return;
     if(['admin','super_admin'].includes(meuPerfil.role)){
       if(adminTab)adminTab.style.display='flex';return;
     }
-    if(!['escola','proprietario','diretor','professor'].includes(meuPerfil.role))return;
+    if(!['escola','proprietario','diretor','professor','responsavel'].includes(meuPerfil.role))return;
     try{
       // RLS determines whether this exact user has an active assigned project.
       const {data,error}=await db.from('gf_conteudo_projetos').select('id').eq('ativo',true).limit(1);
-      if(!error&&data?.length&&schoolTab)schoolTab.style.display='flex';
+      const target=meuPerfil.role==='responsavel'?respTab:schoolTab;
+      if(!error&&data?.length&&target)target.style.display='flex';
     }catch(error){console.warn('Central de Conteudo not ready:',error);}
   }
   function mount() {
-    create('view-admin','admin');create('view-escola','escola');
+    create('view-admin','admin');create('view-escola','escola');create('view-responsavel','resp');
     window._gfCentralCheckMenu=()=>{void updateMenu();};
     if(typeof meuPerfil!=='undefined'&&meuPerfil)void updateMenu();
   }

@@ -3,30 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex,nofollow">
   <title>Grand Focus Studio | Central de Conte&uacute;do</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/central-conteudo/studio.css">
+  <link rel="stylesheet" href="/central-conteudo/studio.css?v=studio2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script defer src="/central-conteudo/studio.js"></script>
+  <script defer src="/central-conteudo/studio.js?v=studio2"></script>
 </head>
 <body>
 <div class="studio-layout">
   <header class="studio-header">
     <div class="studio-brand">
-      <span class="brand-kicker">Grand Focus <span>Studio</span></span>
-      <h1>Central de Conte&uacute;do</h1>
-      <p>Uma curadoria de mem&oacute;rias, hist&oacute;rias e ideias para compartilhar.</p>
+      <img src="/assets/logo-icone.png" alt="" class="studio-logo">
+      <div><span class="brand-kicker">Grand Focus Studio</span><h1>Central de Conteúdo</h1></div>
     </div>
-    <div class="header-user" id="header-user">Carregando...</div>
+    <div class="header-actions"><div class="header-user" id="header-user">Carregando...</div><a href="/central-conteudo/" target="_blank" rel="noopener" class="header-link">Abrir em nova aba ↗</a><a href="/" target="_top" class="header-link">Voltar à galeria</a></div>
   </header>
 
   <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
   <div id="loading" class="center-loading" role="status">Preparando sua central de conte&uacute;do...</div>
   <div id="content" hidden>
+    <div id="preview-banner" class="preview-banner" hidden></div>
+    <div class="workspace-bar"><label>Projeto <select id="filter-project"></select></label><nav id="studio-nav" class="studio-nav" aria-label="Navegação da central"><button data-view="home" class="active">Início</button><button data-view="board" id="nav-board">Produção</button><button data-view="calendar">Calendário</button><button data-view="contents">Conteúdos</button></nav></div>
+    <section id="home-hero" hidden></section>
     <section id="overview" class="overview"></section>
 
     <div id="admin-tools" class="admin-tools" hidden>
@@ -40,10 +43,7 @@
       </div>
     </div>
 
-    <section class="filters" aria-label="Filtrar conteudos">
-      <label>Projeto
-        <select id="filter-project"></select>
-      </label>
+    <section id="work-filters" class="filters" aria-label="Filtrar conteúdos" hidden>
       <label>Perfil
         <select id="filter-destination">
           <option value="">Todos os perfis</option>
@@ -60,10 +60,15 @@
       </label>
     </section>
 
-    <section id="cards" class="content-grid" aria-label="Publicacoes"></section>
+    <section id="bulk-toolbar" class="bulk-toolbar" hidden></section>
+    <section id="home" class="home-view"></section>
+    <section id="board" class="board-view" hidden></section>
+    <section id="calendar" class="calendar-view" hidden></section>
+    <section id="cards" class="content-grid" aria-label="Publicações" hidden></section>
   </div>
 </div>
 
+<div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Fotografia ampliada"><button id="lightbox-close" class="lightbox-close" aria-label="Fechar ampliação">×</button><button id="lightbox-prev" class="lightbox-arrow" aria-label="Foto anterior">‹</button><div class="lightbox-stage"><img id="lightbox-img" alt="Fotografia ampliada"><div id="lightbox-label"></div></div><button id="lightbox-next" class="lightbox-arrow" aria-label="Próxima foto">›</button></div>
 <div class="dialog-backdrop" id="dialog" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
     <div class="dialog-head">
