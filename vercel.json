@@ -2,6 +2,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    {"source":"/central-conteudo/","destination":"/central-conteudo/index.html"},
+    {"source":"/central-conteudo","destination":"/central-conteudo/index.html"},
     {"source":"/contratar/metricas","destination":"/contratar/metricas/index.html"},
     {"source":"/contratar/metricas/","destination":"/contratar/metricas/index.html"},
     {

@@ -455,6 +455,18 @@ function patchStableGalleryScroll(html) {
   return html;
 }
 
+// Grand Focus Studio integration: isolated, reversible build-time injection.
+// The source gallery stays byte-for-byte unchanged, and RLS controls visibility.
+function patchStudioNav(html) {
+  const loginAnchor = '  meuPerfil = data\n';
+  if (html.split(loginAnchor).length !== 2) throw new Error('Studio: expected one login profile anchor');
+  html = html.replace(loginAnchor, loginAnchor + "  if (typeof window._gfCentralCheckMenu === 'function') window._gfCentralCheckMenu()\n");
+  const bodyAnchor = '</body>';
+  if (html.split(bodyAnchor).length !== 2) throw new Error('Studio: expected one closing body tag');
+  if (html.includes('gf-central-conteudo-nav.js')) throw new Error('Studio navigation already installed');
+  return html.replace(bodyAnchor, '<script defer src="/assets/gf-central-conteudo-nav.js"></script>\n' + bodyAnchor);
+}
+
 function main() {
   if (fs.existsSync(dist)) fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(dist, { recursive: true });
@@ -463,11 +475,12 @@ function main() {
   const { patchAlbumDownload } = require('./patch-album-download.cjs');
   const { patchAlbumDirect } = require('./patch-album-direct.cjs');
   const html = patchAlbumDirect(patchAlbumDownload(patchSelectionBulkDownload(patchSelectionAdminDownload(patchStableGalleryScroll(patchIndex(fs.readFileSync(sourceIndex, 'utf8')))))));
+  const studioHtml = patchStudioNav(html);
   // Socorro estatico para clientes enquanto o backend estiver indisponivel.
   // Nao depende de Supabase, login ou qualquer pagamento.
   const emergencyScript = '<script defer src="/assets/gf-contingencia.js?v=20261211"></script>';
   if (html.split('</head>').length !== 2) throw new Error('Cabecalho da galeria inesperado');
-  fs.writeFileSync(path.join(dist, 'index.html'), html.replace('</head>', emergencyScript + '\n</head>'));
+  fs.writeFileSync(path.join(dist, 'index.html'), studioHtml.replace('</head>', emergencyScript + '\n</head>'));
   const emergencySource = path.join(root, 'emergencia.html');
   if (!fs.existsSync(emergencySource)) throw new Error('Pagina de contingencia ausente');
   fs.copyFileSync(emergencySource, path.join(dist, 'emergencia.html'));
@@ -491,7 +504,16 @@ function main() {
   const contractingPages = path.join(root, 'contratar');
   if (fs.existsSync(contractingPages)) copyTree(contractingPages, path.join(dist, 'contratar'));
 
+  // Feature-gated, standalone client/admin content studio.
+  const studioPages = path.join(root, 'central-conteudo');
+  if (!fs.existsSync(studioPages)) throw new Error('Studio source pages missing');
+  copyTree(studioPages, path.join(dist, 'central-conteudo'));
+
   const deployed = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  for (const studioFile of ['index.html','studio.css','studio.js']) {
+    if (!fs.existsSync(path.join(dist, 'central-conteudo', studioFile))) throw new Error('Studio build artifact missing: '+studioFile);
+  }
+  if (!fs.existsSync(path.join(dist,'assets','gf-central-conteudo-nav.js'))) throw new Error('Studio nav adapter missing');
   const contractingPublic = path.join(dist, 'contratar', 'entre-estacoes', 'index.html');
   const contractingAdmin = path.join(dist, 'contratar', 'entre-estacoes', 'admin', 'index.html');
   const contractingPublicScript = path.join(dist, 'contratar', 'entre-estacoes', 'app.js');
