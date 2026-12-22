@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Grand Focus Studio | Central de Conte&uacute;do</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/central-conteudo/studio.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script defer src="/central-conteudo/studio.js"></script>
+</head>
+<body>
+<div class="studio-layout">
+  <header class="studio-header">
+    <div class="studio-brand">
+      <span class="brand-kicker">Grand Focus <span>Studio</span></span>
+      <h1>Central de Conte&uacute;do</h1>
+      <p>Uma curadoria de mem&oacute;rias, hist&oacute;rias e ideias para compartilhar.</p>
+    </div>
+    <div class="header-user" id="header-user">Carregando...</div>
+  </header>
+
+  <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+  <div id="loading" class="center-loading" role="status">Preparando sua central de conte&uacute;do...</div>
+  <div id="content" hidden>
+    <section id="overview" class="overview"></section>
+
+    <div id="admin-tools" class="admin-tools" hidden>
+      <div class="tools-head">
+        <div><small>GEST&Atilde;O EDITORIAL</small><h2>Produ&ccedil;&atilde;o de conte&uacute;do</h2></div>
+        <div class="action-row">
+          <button type="button" class="btn subtle" id="admin-project">Projetos e acessos</button>
+          <button type="button" class="btn subtle" id="admin-preview">Pr&eacute;via visual do cliente</button>
+          <button type="button" class="btn primary" id="admin-create">+ Nova publica&ccedil;&atilde;o</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="filters" aria-label="Filtrar conteudos">
+      <label>Projeto
+        <select id="filter-project"></select>
+      </label>
+      <label>Perfil
+        <select id="filter-destination">
+          <option value="">Todos os perfis</option>
+          <option value="escola">Instagram da escola</option>
+          <option value="pessoal">Instagram pessoal</option>
+          <option value="ambos">Ambos</option>
+        </select>
+      </label>
+      <label>Status
+        <select id="filter-status"><option value="">Todos os status</option></select>
+      </label>
+      <label class="search-label">Buscar publica&ccedil;&atilde;o
+        <input id="filter-search" type="search" placeholder="T&iacute;tulo, projeto, campanha...">
+      </label>
+    </section>
+
+    <section id="cards" class="content-grid" aria-label="Publicacoes"></section>
+  </div>
+</div>
+
+<div class="dialog-backdrop" id="dialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <div><small>GRAND FOCUS STUDIO</small><h2 id="dialog-title">Conte&uacute;do</h2></div>
+      <button type="button" class="icon-close" id="dialog-close" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="dialog-body" id="dialog-body"></div>
+    <footer class="dialog-footer" id="dialog-footer"></footer>
+  </div>
+</div>
+</body>
+</html>
