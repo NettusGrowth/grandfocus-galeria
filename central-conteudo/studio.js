@@ -588,7 +588,7 @@
     $('picker-grid').innerHTML=s.photos.map(f=>`<div>
       <button type="button" class="photo-option${s.selected.has(f.id)?' on':''}" data-pick="${esc(f.id)}" aria-pressed="${s.selected.has(f.id)}">
         <img data-photo-path="${esc(f.thumb_path||f.storage_path)}" loading="lazy" alt="Miniatura ${esc(f.nome_original||f.id)}"><span>${s.selected.has(f.id)?'Selecionada':'Selecionar'} \u00b7 ${esc(f.nome_original||'Foto')}</span>
-      </button><button type="button" class="btn tiny full" data-cover="${esc(f.id)}">${s.cover===f.id?'Capa atual':'Definir capa'}</button></div>`).join('')||'<p class="hint">Nenhuma foto nessa pasta.</p>';
+      </button><button type="button" class="btn tiny full" data-cover="${esc(f.id)}">${s.cover===f.id?'Capa atual':'Definir capa'}</button><div class="photo-shift" data-photo-order="${esc(f.id)}"></div></div>`).join('')||'<p class="hint">Nenhuma foto nessa pasta.</p>';
     $('picker-grid').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
       const id=b.dataset.pick;
       if(s.selected.has(id)) {s.selected.delete(id);if(s.cover===id)s.cover=null;}
@@ -605,7 +605,7 @@
     $('picker-next').disabled=(s.page+1)*PAGE_SIZE>=s.total;
     $('picker-prev').onclick=()=>run(async()=>{s.page--;await loadPickerPage();});
     $('picker-next').onclick=()=>run(async()=>{s.page++;await loadPickerPage();});
-    updatePickerCount();hydrateImages($('picker-grid'));
+    updatePickerCount();refreshPickerItems();hydrateImages($('picker-grid'));
   }
   function updatePickerCount() {
     if(!state.picker||!$('picker-count'))return;
@@ -620,6 +620,20 @@
       b.querySelector('span').textContent=(selected?'Selecionada':'Selecionar')+' \u00b7 '+(state.picker.photos.find(f=>f.id===b.dataset.pick)?.nome_original||'Foto');
     });
     $('picker-grid').querySelectorAll('[data-cover]').forEach(b=>b.textContent=b.dataset.cover===state.picker.cover?'Capa atual':'Definir capa');
+    const selected=[...state.picker.selected];
+    $('picker-grid').querySelectorAll('[data-photo-order]').forEach(el=>{
+      const photoId=el.dataset.photoOrder;
+      const index=selected.indexOf(photoId);
+      if(index<0) {el.replaceChildren();return;}
+      el.innerHTML=`<span>Ordem ${index+1}/${selected.length}</span><button type="button" title="Mover antes" data-shift="-1" ${index===0?'disabled':''}>&uarr;</button><button type="button" title="Mover depois" data-shift="1" ${index===selected.length-1?'disabled':''}>&darr;</button>`;
+      el.querySelectorAll('[data-shift]').forEach(button=>button.onclick=()=>{
+        const delta=Number(button.dataset.shift), next=index+delta;
+        if(next<0||next>=selected.length)return;
+        [selected[index],selected[next]]=[selected[next],selected[index]];
+        state.picker.selected=new Set(selected);
+        refreshPickerItems();
+      });
+    });
   }
   async function selectEntireFolder() {
     const s=state.picker;
@@ -636,6 +650,7 @@
         if(one.length<200)break;
         if(page===99)throw Error('Esta pasta excede o limite de 20 mil fotos; divida a selecao.');
       }
+      if(new Set([...s.selected,...ids]).size>10000)throw Error('Esta selecao excede o limite seguro de 10 mil fotografias por publicacao. Divida o material.');
       ids.forEach(id=>s.selected.add(id));
       updatePickerCount();refreshPickerItems();notice(ids.length+' fotografias adicionadas \u00e0 sele\u00e7\u00e3o.','success');
     }finally{$('picker-all').disabled=false;}
