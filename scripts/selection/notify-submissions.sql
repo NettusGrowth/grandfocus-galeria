@@ -9,10 +9,15 @@ begin
   select coalesce(nullif(cliente_nome,''),nullif(titulo,''),'Cliente'),id into v_cliente,v_galeria
   from public.selecao_galerias where id=new.galeria_id;
   if v_galeria is null then return new;end if;
-  -- One alert per confirmed submission. Edits reuse the order id, but
-  -- never reuse a read receipt. referencia_id remains the gallery deep link.
+  -- Ignore retries and reorderings. Keep payment events independent.
   if new.status = 'enviado' and new.enviado_em is not null
-     and (tg_op='INSERT' or new.enviado_em is distinct from old.enviado_em) then
+     and (tg_op='INSERT' or new.enviado_em is distinct from old.enviado_em)
+     and (tg_op='INSERT' or old.enviado_em is null
+          or array(select x from unnest(new.foto_ids) x order by x)
+             is distinct from array(select x from unnest(old.foto_ids) x order by x)
+          or btrim(coalesce(new.observacoes,'')) <> btrim(coalesce(old.observacoes,''))
+          or new.pacote_completo is distinct from old.pacote_completo
+          or new.valor_total is distinct from old.valor_total) then
     v_reenvio := tg_op='UPDATE' and old.enviado_em is not null;
     v_valor := coalesce(new.valor_total,0);
     v_opcao := case when new.pacote_completo then 'Pacote completo · ' else '' end

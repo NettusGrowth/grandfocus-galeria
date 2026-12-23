@@ -40,15 +40,24 @@
 #gfs-notes summary:before{content:"+";font-size:19px;margin-right:6px}
 #gfs-notes[open] summary:before{content:"−"}
 #modal-selecao-confirmar #selpub-observacoes{display:block;width:100%;max-width:100%;min-height:68px;resize:vertical;padding:10px 12px;background:white;border:1px solid #ac9692;border-radius:10px;font:400 16px/1.4 var(--sans);color:#30232a}
-#gfs-actions{display:grid;gap:6px}
+#gfs-actions button.gfs-alt:hover{background:#094a36}
+#gfs-actions{display:grid;gap:5px}
+#gfs-actions:has(#gfs-full:not([hidden])){grid-template-rows:1fr auto 1fr}
+#gfs-or{font-size:14px;color:#645454}
+#gfs-receipt{margin:auto;width:min(360px,92vw);box-sizing:border-box;padding:28px;border:none;border-radius:20px;background:white;color:#302525;text-align:center}
+#gfs-receipt::backdrop{background:#17081199}
+#gfs-receipt h3{font-size:24px;color:#126147;margin:0}
+#gfs-receipt p{font-size:16px;line-height:1.5;margin:14px 0 22px}
+#gfs-receipt button{width:100%;padding:14px;border-radius:14px;border:0;background:#126147;color:white;font-size:16px;cursor:pointer}
+#modal-selecao-confirmar .modal{overflow-y:auto}
 #gfs-actions button{width:100%;min-height:48px;text-wrap:balance;white-space:normal;line-height:1.4;padding:12px;font-size:16px;font-weight:500;border:0;border-radius:14px}
 #gfs-actions button.gfs-main{min-height:53px;color:white;background:#59162d;box-shadow:0 3px 9px #490c2517}
 #gfs-actions button.gfs-main:hover{background:#410e20}
-#gfs-actions button.gfs-alt{color:#625057;font-size:15px;background:transparent;font-weight:400}
-#modal-selecao-confirmar .gfs-close:hover,#gfs-actions button.gfs-alt:hover{background:#f6efed;color:#401426}
+#gfs-actions button.gfs-alt{min-height:53px;color:white;background:#126147;box-shadow:0 3px 9px #12614717}
+#modal-selecao-confirmar .gfs-close:hover{background:#f6efed;color:#401426}
 #modal-selecao-confirmar button:disabled{cursor:wait;opacity:.75}
 @media(max-height:570px){#gfs-photos{display:none}#modal-selecao-confirmar .modal{padding-top:24px;padding-bottom:13px}}
-@media(max-width:365px){#gfs-actions button{padding-inline:6px;font-size:15px}#gfs-actions button.gfs-alt{font-size:14px}}
+@media(max-width:365px){#gfs-actions button{padding-inline:6px;font-size:15px}}
 
 /* Only the public selection screen. Shared album + download controls keep their own styles. */
 #view-selecao .gfs-heading{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin:0 4px 16px}

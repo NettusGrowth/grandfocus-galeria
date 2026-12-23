@@ -25,7 +25,7 @@ const calls=[]
 let savedAmount=147, tab
 const fakeApi=async(action,token,pass,params)=>{
   calls.push({action,params})
-  return action==='enviar'?{data:{pedido:{qtd_selecionada:params.foto_ids.length,valor_total:savedAmount,pacote_completo:true}}}
+  return action==='enviar'?{data:{pedido:{qtd_selecionada:params.foto_ids.length,valor_total:savedAmount,pacote_completo:params.foto_ids.length===20}}}
     :{data:{checkout_url:'https://example.invalid/test'}}
 }
 const client=new Function('_selPub','document','_selecaoPublicaFetch','window',
@@ -134,6 +134,14 @@ async function run(){
   client.close()
   await client.choose(true)
   check(calls.length===0,'no checkout after close')
+  savedAmount=0
+  client.open()
+  check(keep.className==='gfs-alt' && !node('gfs-or').hidden,'two visible actions')
+  await client.choose(false)
+  check(calls.length===1 && calls[0].action==='enviar' && calls[0].params.foto_ids.length===10 && node('gfs-receipt-text').textContent.includes('nada a pagar'),'free receipt without payment')
+  calls.length=0
+  savedAmount=147
+  d.pedido=null
   pub.selecionados=selected(13)
   client.open()
   check(msg.textContent==='Inclua mais 7 fotos por R$ 72.' && keep.textContent.includes('75') && full.textContent.includes('147'),'increment and both totals')

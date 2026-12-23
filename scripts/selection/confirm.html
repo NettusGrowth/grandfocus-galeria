@@ -13,7 +13,14 @@
     </details>
     <div id="gfs-actions">
       <button type="button" class="gfs-main" id="gfs-full" onclick="_gfsCheckout(true)"></button>
+      <span id="gfs-or" aria-hidden="true">ou</span>
       <button type="button" id="gfs-keep" onclick="_gfsCheckout(false)"></button>
     </div>
   </div>
 </div>
+
+<dialog id="gfs-receipt" aria-labelledby="gfs-received" aria-describedby="gfs-receipt-text">
+  <h3 id="gfs-received">Seleção recebida!</h3>
+  <p id="gfs-receipt-text"></p>
+  <form method="dialog"><button type="submit" autofocus>Entendi</button></form>
+</dialog>

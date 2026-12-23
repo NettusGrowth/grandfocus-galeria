@@ -33,10 +33,14 @@ async function _selPubEnviarPedido() {
     if(!await _gfsSaveOrder()) return
     _gfsOptions=null
     fecharModal('modal-selecao-confirmar')
-    toast(_selPub.dados.pedido.valor_total>0
-      ? 'Seleção enviada ✓ — o estúdio vai confirmar o pagamento e liberar suas fotos em alta.'
-      : 'Seleção confirmada ✓ — dentro do pacote, sem valor extra a pagar.')
+    const order=_selPub.dados.pedido
     _renderSelPub()
+    const receipt=_gfsNode('receipt')
+    const message='Recebemos sua seleção de '+_gfsCount(order.foto_ids.length)+'. '+
+      (order.valor_total>0 ? 'O pagamento de '+fmtBRL(order.valor_total)+' ainda está pendente.' : 'Não há nada a pagar. Você já pode fechar esta página.')
+    _gfsNode('receipt-text').textContent=message
+    if(receipt?.showModal) receipt.showModal()
+    else toast(message)
   } finally { _gfsBusy(false) }
 }
 async function _gfsSaveOrder() {

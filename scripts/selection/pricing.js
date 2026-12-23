@@ -66,11 +66,11 @@ function _gfsBenefit(offer,regular,count) {
 }
 function _gfsAction(q,automatic,secondary) {
   const n=_gfsCount(q.ids.length)
-  if(!q.amount) return secondary ? 'Confirmar '+n+' sem custo extra' : 'Confirmar seleção'
+  if(!q.amount) return 'Confirmar '+n+' sem custo extra'
   const amount=fmtBRL(q.amount)
   if(!automatic || q.amount<=1) return 'Enviar '+n+' · '+amount
   if(secondary) return 'Pagar '+amount+' por '+n
-  return 'Pagar '+amount+(q.bundle?' por todas':'')
+  return q.bundle ? 'Comprar todas as '+n+' por '+amount : 'Pagar '+amount
 }
 function _selPubAbrirConfirmar() {
   if(_gfsSending) return
@@ -106,7 +106,8 @@ function _selPubAbrirConfirmar() {
     (d.galeria.qtd_incluida>0 ? `${d.galeria.qtd_incluida} ${d.galeria.qtd_incluida===1?'incluída':'incluídas'} · ${extras} ${extras===1?'extra':'extras'}` : 'Confira sua seleção antes de confirmar.')
   full.hidden=!upgrade
   full.textContent=upgrade?_gfsAction(upgrade,d.pagamento_automatico,false):''
-  keep.className=upgrade?'gfs-alt':'gfs-main'
+  _gfsNode('or').hidden=!upgrade
+  keep.className=upgrade || !original.amount ? 'gfs-alt':'gfs-main'
   keep.textContent=_gfsAction(original,d.pagamento_automatico,!!upgrade)
   abrirModal('modal-selecao-confirmar')
   title.focus({preventScroll:true})
