@@ -61,6 +61,21 @@ function _gfsOrderState(d,selected) {
   if(!unchanged && !selected.size) return 'Há uma seleção enviada.'
   return unchanged?'Seleção enviada. Você ainda pode editar.':'Alterações ainda não enviadas.'
 }
+// Display only. Read the existing quote in cents, including legacy pricing.
+function _gfsDiscountNotice(d,n,extras,total,full) {
+  if(!extras || full || ['pago','liberado'].includes(d.pedido?.status) ||
+     !(total>0) || !(d.galeria.faixas_preco?.length>1)) return ''
+  const cents=x=>Math.round(x*100)
+  const money=x=>fmtBRL(x/100).replace(/,00$/,'')
+  const first=cents(_gfsNormal(d.galeria,n-extras+1))
+  const saved=first*extras-cents(total)
+  if(saved>0) return 'Desconto aplicado · Você economizou '+money(saved)
+  if(extras!==1 || n>=d.fotos.length || (n+1===d.fotos.length && _gfsOffer(d))) return ''
+  const next=cents(_gfsTotal(d,n+1))
+  const diff=next-cents(total)
+  if(!(diff>0 && diff<first)) return ''
+  return 'Mais 1 por '+money(diff)+' · 2 '+(d.galeria.qtd_incluida>0?'extras':'fotos')+' por '+money(next)
+}
 function _selPubAtualizarContador() {
   const d=_selPub.dados, selected=_selPub.selecionados
   const n=selected.size, size=d.fotos.length
@@ -79,6 +94,17 @@ function _selPubAtualizarContador() {
   recover.hidden=d.pedido?.status!=='enviado'||!sent.length||(sent.length===n && sent.every(id=>selected.has(id)))
   if(!recover.hidden) recover.textContent='Usar seleção enviada ('+sent.length+')'
   const summary=document.getElementById('selpub-sticky-resumo')
+  const hint=_gfsDiscountNotice(d,n,extras,total,full)
+  let notice=document.getElementById('gfs-discount-notice')
+  if(!notice && hint) {
+    summary.insertAdjacentHTML('beforebegin','<div id="gfs-discount-notice" role="status" aria-atomic="true"></div>')
+    notice=document.getElementById('gfs-discount-notice')
+  }
+  if(notice) {
+    notice.className=extras>1?'saved':''
+    if(notice.textContent!==hint) notice.textContent=hint
+    summary.parentElement?.classList.toggle('gfs-with-discount',!!hint)
+  }
   const heading=n ? _gfsCount(n)+(n===1?' escolhida':' escolhidas') : 'Nenhuma foto escolhida'
   let sub=n?'Sem custo extra':'Toque nas fotos para escolher'
   if(total>0) {

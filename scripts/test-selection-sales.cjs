@@ -95,6 +95,10 @@ async function run(){
   check(node('gfs-order-state').textContent.includes('Há uma seleção enviada'),'separate previous order')
   for(let i=0;i<20;++i) {
     controls.toggle('f'+i)
+    const hint=node('gfs-discount-notice').textContent
+    if(i<10 || i===19) check(!hint,'no notice for included or full')
+    if(i===10) check(hint==='Mais 1 por R$ 15 · 2 extras por R$ 50','actual incremental price')
+    if(i===11 || i===12) check(hint==='Desconto aplicado · Você economizou R$ '+((i-9)*10),'actual savings')
     if(i<=9) checkState(i+1,'Sem custo extra')
     if(i===10) checkState(11,'1 extra · R$ 35,00')
     if(i===11) checkState(12,'2 extras · R$ 50,00')
@@ -107,6 +111,11 @@ async function run(){
   controls.update()
   check(next.disabled && state.selecionados.size===20,'paid order locked')
   check(html.includes('btnEl.disabled=false') && html.includes("btnEl.onclick = () => _selPubBaixarTodas('fotos')"),'released downloads stay enabled')
+  const hintFor=new Function('fmtBRL',between('function _selPubCalcularTotal(', 'function _selPubAbrirLightbox(')+between('function _gfsNormal(', 'function _gfsChoice(')+'return _gfsDiscountNotice')(v=>'R$ '+v)
+  check(!hintFor(state.dados,12,2,50,false),'paid no hint')
+  check(!hintFor({...d,galeria:{...gallery,faixas_preco:null}},11,1,35,false),'flat no hint')
+  check(hintFor({...d,galeria:{...gallery,desconto_por_volume:false}},11,1,35,false).includes('R$ 25 · 2 extras por R$ 60'),'legacy discount')
+  check(!hintFor({...d,fotos:photos.slice(0,11)},11,1,35,false),'no unavailable offer')
   check(client.normal({...gallery,desconto_por_volume:false},12)===60,'legacy tiers')
   check(client.normal({...gallery,faixas_preco:null},12)===70,'flat')
   for(const [count,amount] of [[1,0],[10,0],[11,35],[12,50],[13,75],[19,225],[20,147]])

@@ -120,4 +120,15 @@
  #selpub-lightbox .lightbox-nav.next{right:5px}
  #selpub-lightbox .lightbox-close{right:8px;top:8px}
 }
+#gfs-discount-notice{display:none}
+#selpub-sticky.gfs-selecting.gfs-with-discount{flex-wrap:wrap}
+#selpub-sticky.gfs-selecting.gfs-with-discount #gfs-discount-notice{
+ display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 100%;box-sizing:border-box;
+ text-align:center;padding:9px 13px;background:#fff3d9;color:#714609;border-radius:10px;
+ font:500 14px/1.4 var(--sans);white-space:normal;overflow-wrap:anywhere
+}
+#selpub-sticky.gfs-selecting.gfs-with-discount #gfs-discount-notice.saved{background:#e5f7ee;color:#095638}
+#gfs-discount-notice:before{content:'✧';font-size:19px;line-height:1}
+#gfs-discount-notice.saved:before{content:'✓';font-size:16px}
+@media(max-width:540px){#selpub-sticky.gfs-selecting.gfs-with-discount #gfs-discount-notice{font-size:13px;padding:8px 10px;gap:5px}}
 </style>
