@@ -19,7 +19,7 @@ function patchSelectionSales(html) {
     if(a>=b) throw Error('Invalid selection template range')
     html=html.slice(0,a)+value+'\n\n'+html.slice(b)
   }
-  swap('</head>',part('sales-style.html')+'\n</head>')
+  swap('</head>',part('sales-style.html')+part('delivery-style.html')+'\n</head>')
   swap('<div class="eventos-grid" id="selecao-lista"></div>',part('admin-list.html'))
   swap("setAdminTab('selecao');iniciarSelecaoAdmin()", "setAdminTab('selecao');_gfsEnter()")
   span('async function iniciarSelecaoAdmin() {','// ── editor de faixas de desconto progressivo',part('admin-list.js'))
@@ -72,6 +72,7 @@ function patchSelectionSales(html) {
     "  conteudo.innerHTML = _gfsSelectionHeader(d)+'<div class=\"selpub-grid\" id=\"selpub-grid\"></div>'\n"+
     "  _selPubRenderGrid()\n  _selPubAtualizarContador()\n}")
   span('function _selPubRenderRegua(extras) {','function _selPubAbrirLightbox(idx) {',part('selection-guide.js'))
+  span('function _renderSelPubLiberadoConteudo() {','// antes quebrava em lotes de 25',part('delivery.js'))
   swap("  const btnEl = document.getElementById('selpub-btn-finalizar')",
     "  const btnEl = document.getElementById('selpub-btn-finalizar')\n  sticky.classList.remove('gfs-selecting')\n  btnEl.disabled=false")
   swap('<div class="selpub-sticky-resumo" id="selpub-sticky-resumo">','<div class="selpub-sticky-resumo" id="selpub-sticky-resumo" role="status" aria-atomic="true">')
