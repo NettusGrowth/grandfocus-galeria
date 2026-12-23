@@ -3,9 +3,9 @@ function _gfsBusy(busy) {
   document.querySelectorAll('#modal-selecao-confirmar button,#modal-selecao-confirmar input,#modal-selecao-confirmar textarea')
     .forEach(el=>{el.disabled=busy})
 }
-async function _selPubPagarAgora() {
+async function _selPubPagarAgora(btn) {
   if(_gfsSending || !_gfsQuote || !(_gfsQuote.amount>1)) return
-  const btn=document.getElementById('selpub-btn-pagar')
+  const originalLabel=btn.textContent
   const tab=window.open('', '_blank')
   _gfsBusy(true)
   if(btn) btn.textContent='Gerando link de pagamento…'
@@ -17,11 +17,12 @@ async function _selPubPagarAgora() {
     if(tab) { tab.location.href=data.checkout_url; opened=true }
     else opened=!!window.open(data.checkout_url,'_blank')
     if(!opened){ toast('Permita abrir a janela de pagamento e tente novamente.'); return }
+    _gfsOptions=null
     fecharModal('modal-selecao-confirmar')
     _renderSelPub()
   } finally {
     if(tab && !opened) tab.close()
-    if(btn) btn.textContent='Pagar Agora'
+    btn.textContent=originalLabel
     _gfsBusy(false)
   }
 }
@@ -30,6 +31,7 @@ async function _selPubEnviarPedido() {
   _gfsBusy(true)
   try {
     if(!await _gfsSaveOrder()) return
+    _gfsOptions=null
     fecharModal('modal-selecao-confirmar')
     toast(_selPub.dados.pedido.valor_total>0
       ? 'Seleção enviada ✓ — o estúdio vai confirmar o pagamento e liberar suas fotos em alta.'

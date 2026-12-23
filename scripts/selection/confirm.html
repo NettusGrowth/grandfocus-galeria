@@ -1,0 +1,19 @@
+<div class="modal-overlay" id="modal-selecao-confirmar" onkeydown="_gfsKeys(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gfs-title" aria-describedby="gfs-detail">
+    <button type="button" class="gfs-close" aria-label="Voltar às fotos" onclick="_gfsClose()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+    </button>
+    <div id="gfs-photos" aria-hidden="true"></div>
+    <div id="gfs-tag"></div>
+    <h3 id="gfs-title" tabindex="-1"></h3>
+    <p id="gfs-detail"></p>
+    <details id="gfs-notes">
+      <summary>Adicionar observação</summary>
+      <textarea id="selpub-observacoes" aria-label="Observação para o estúdio" rows="2" placeholder="Escreva uma observação para o estúdio"></textarea>
+    </details>
+    <div id="gfs-actions">
+      <button type="button" class="gfs-main" id="gfs-full" onclick="_gfsCheckout(true)"></button>
+      <button type="button" id="gfs-keep" onclick="_gfsCheckout(false)"></button>
+    </div>
+  </div>
+</div>

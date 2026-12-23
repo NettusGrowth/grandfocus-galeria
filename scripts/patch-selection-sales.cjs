@@ -73,9 +73,10 @@ function patchSelectionSales(html) {
     if(extras<=faixas[0].ate) titulo.textContent+=' · '+(Number(faixas[0].ate)+1)+' ou mais por '+fmtBRL(faixas[1].preco)+' cada'
   }`)
   swap("    const total = _selPubCalcularTotal(faixas, g.preco_extra, extras)", "    const total = _gfsTotal(_selPub.dados,_selPub.selecionados.size)")
-  span('function _selPubAbrirConfirmar() {','  const pix = _selPub.dados.pix',part('pricing.js')+'\n\nfunction _gfsRenderPayment(total) {')
-  swap("  const podePagarAutomatico = total > 0 && _selPub.dados.pagamento_automatico","  const podePagarAutomatico = total > 1 && _selPub.dados.pagamento_automatico")
-  span("  document.getElementById('selpub-observacoes').value = _selPub.dados.pedido?.observacoes || ''","let _selPubBastidoresLiberados = []","}\n\n"+part('payment.js'))
+  span('<div class="modal-overlay" id="modal-selecao-confirmar">','<!-- visualizador de foto ampliada -->',part('confirm.html'))
+  span('function _selPubAbrirConfirmar() {','let _selPubBastidoresLiberados = []',part('pricing.js')+'\n\n'+part('payment.js'))
+  span('.selpub-pix-box{','.selpub-pix-box .chave{','')
+  swap('.selpub-pix-box .chave{font-family:monospace;font-size:13.5px;color:#0d7a5f;word-break:break-all;}','')
   swap("  const total = _selPubCalcularTotal(g.faixas_preco, g.preco_extra, extras)", "  const total = _gfsTotal(_selPub.dados,n)")
   for(const name of ['nAtual','nDepois']) {
     swap('_selPubCalcularTotal(g.faixas_preco, g.preco_extra, Math.max(0, '+name+' - g.qtd_incluida))', '_gfsTotal(d,'+name+')')

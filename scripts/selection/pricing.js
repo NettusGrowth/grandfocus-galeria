@@ -31,46 +31,98 @@ function _gfsChoice(d,selected,all) {
     amount:bundle?offer.price:regular
   }
 }
-let _gfsQuote=null, _gfsSending=false
+// Both actions use the same server-validated order flow. No prechecked add-on.
+let _gfsQuote=null, _gfsSending=false, _gfsOptions=null
+const _gfsNode=id=>document.getElementById('gfs-'+id)
+const _gfsCount=n=>n+(n===1?' foto':' fotos')
+function _gfsClose() {
+  if(_gfsSending) return
+  _gfsQuote=null
+  _gfsOptions=null
+  fecharModal('modal-selecao-confirmar')
+  document.getElementById('selpub-btn-finalizar')?.focus({preventScroll:true})
+}
+function _gfsKeys(e) {
+  if(e.key==='Escape') {
+    e.preventDefault()
+    e.stopPropagation()
+    _gfsClose()
+  } else if(e.key==='Tab') {
+    const last=_gfsNode('keep')
+    const first=e.currentTarget.querySelector('.gfs-close')
+    if(_gfsSending){e.preventDefault();return}
+    if(e.shiftKey && (e.target===first || e.target===_gfsNode('title'))){e.preventDefault();last.focus()}
+    if(!e.shiftKey && e.target===last){e.preventDefault();first.focus()}
+  }
+}
+function _gfsBenefit(offer,regular,count) {
+  const extra=offer.size-count
+  const delta=Math.round((offer.price-regular)*100)/100
+  const more=_gfsCount(extra)
+  if(delta<0) return `Leve mais ${more} e economize ${fmtBRL(-delta)}.`
+  if(delta===0) return `Mais ${more} pelo mesmo preço.`
+  if(regular===0) return `Economize ${fmtBRL(offer.normal-offer.price)} nas extras.`
+  return `Inclua mais ${more} por ${fmtBRL(delta)}.`
+}
+function _gfsAction(q,automatic,secondary) {
+  const n=_gfsCount(q.ids.length)
+  if(!q.amount) return secondary ? 'Confirmar '+n+' sem custo extra' : 'Confirmar seleção'
+  const amount=fmtBRL(q.amount)
+  if(!automatic || q.amount<=1) return 'Enviar '+n+' · '+amount
+  if(secondary) return 'Pagar '+amount+' por '+n
+  return 'Pagar '+amount+(q.bundle?' por todas':'')
+}
 function _selPubAbrirConfirmar() {
   if(_gfsSending) return
-  const d=_selPub.dados
-  if(!d || !_selPub.selecionados.size) { toast('Escolha pelo menos uma foto para avançar.'); return }
+  const d=_selPub.dados, selected=_selPub.selecionados
+  if(!d || !selected.size) { toast('Escolha pelo menos uma foto para avançar.'); return }
   if(['pago','liberado'].includes(d.pedido?.status)){ toast('Seu pedido já foi confirmado.'); return }
   const available=new Set(d.fotos.map(f=>f.id))
-  if([..._selPub.selecionados].some(id=>!available.has(id))) {
+  if([...selected].some(id=>!available.has(id))) {
     toast('Algumas fotos mudaram. Atualize a página antes de continuar.'); return
   }
-  document.getElementById('selpub-observacoes').value=d.pedido?.observacoes||''
-  _gfsConfirm(false,true)
+  const original=_gfsChoice(d,selected,false)
+  const {offer,regular,bundle}=original
+  const count=selected.size
+  const upgrade=offer && count<offer.size ? _gfsChoice(d,selected,true) : null
+  _gfsQuote=null
+  _gfsOptions={token:_selPub.token,original,upgrade,automatic:!!d.pagamento_automatico}
+  const notes=document.getElementById('selpub-observacoes')
+  notes.value=d.pedido?.observacoes||''
+  _gfsNode('notes').open=!!notes.value
+  // Only preview already-authorized thumbnails from this gallery.
+  const previews=d.fotos.filter(f=>f.url && (upgrade?!selected.has(f.id):selected.has(f.id))).slice(0,3)
+  const strip=_gfsNode('photos')
+  strip.hidden=!previews.length
+  strip.innerHTML=previews.map(f=>`<img src="${esc(f.url)}" alt="" draggable="false" onerror="this.hidden=true">`).join('')
+  const extras=Math.max(0,count-d.galeria.qtd_incluida)
+  const caption=_gfsNode('tag'), title=_gfsNode('title'), detail=_gfsNode('detail')
+  const full=_gfsNode('full'), keep=_gfsNode('keep')
+  caption.textContent=upgrade?'Desconto desbloqueado':bundle?'Pacote completo':'Sua seleção'
+  title.textContent=upgrade?`Leve todas as ${offer.size} fotos`:_gfsCount(count)+(count===1?' escolhida':' escolhidas')
+  detail.textContent=upgrade ? _gfsBenefit(offer,regular,count) :
+    bundle ? `Você economiza ${fmtBRL(offer.normal-offer.price)} nas extras.` :
+    !regular ? 'Sem custo extra.' :
+    (d.galeria.qtd_incluida>0 ? `${d.galeria.qtd_incluida} ${d.galeria.qtd_incluida===1?'incluída':'incluídas'} · ${extras} ${extras===1?'extra':'extras'}` : 'Confira sua seleção antes de confirmar.')
+  full.hidden=!upgrade
+  full.textContent=upgrade?_gfsAction(upgrade,d.pagamento_automatico,false):''
+  keep.className=upgrade?'gfs-alt':'gfs-main'
+  keep.textContent=_gfsAction(original,d.pagamento_automatico,!!upgrade)
   abrirModal('modal-selecao-confirmar')
+  title.focus({preventScroll:true})
+  const panel=title.closest?.('.modal')
+  if(panel) panel.scrollTop=0
 }
-function _gfsConfirm(all,initial=false) {
-  if(_gfsSending) return
-  const d=_selPub.dados, g=d.galeria, count=_selPub.selecionados.size
-  const q=_gfsChoice(d,_selPub.selecionados,all)
-  _gfsQuote={...q,token:_selPub.token}
-  const {offer,bundle,regular,amount:total}=q
-  const extras=Math.max(0,count-g.qtd_incluida)
-  const summary=document.getElementById('selpub-confirmar-resumo')
-  const detail=`${Math.min(count,g.qtd_incluida)} incluída(s)${extras?' + '+extras+' extra(s)':''}`
-  if(offer && count<offer.size) {
-    const diff=Math.round((offer.price-regular)*100)/100
-    const more=offer.size-count
-    const additional=more===1?'mais 1 foto':'mais '+more+' fotos'
-    const reason=diff>0 ? `Adicione ${additional} por ${fmtBRL(diff)}.` :
-      diff===0 ? `Receba ${additional} pelo mesmo valor.` : `Receba ${additional} e economize ${fmtBRL(-diff)} em relação à seleção.`
-    summary.innerHTML=`<div role="radiogroup" aria-label="Escolha seu pedido">
-      <label class="gfs-choice"><input type="radio" name="gfs-option" ${!bundle?'checked':''} onchange="_gfsConfirm(false)">
-        <span><strong>Minha seleção · ${fmtBRL(regular)}</strong><small>${detail}</small></span></label>
-      <label class="gfs-choice gfs-bundle"><input type="radio" name="gfs-option" ${bundle?'checked':''} onchange="_gfsConfirm(true)">
-        <span><strong>Leve todas as ${offer.size} fotos por ${fmtBRL(offer.price)}</strong>
-        <small>${reason} O pacote já inclui todas as extras.</small></span></label>
-    </div>`
-  } else {
-    summary.innerHTML=bundle ? `<b>Pacote completo · ${count} fotos</b><br>Você economiza ${fmtBRL(offer.normal-total)} com o pacote.` : `<b>${count} foto(s) selecionada(s)</b><br>${detail}`
+async function _gfsCheckout(all) {
+  if(_gfsSending || !_gfsOptions || _gfsOptions.token!==_selPub.token) return
+  const q=all?_gfsOptions.upgrade:_gfsOptions.original
+  if(!q) return
+  const fresh=_gfsChoice(_selPub.dados,_selPub.selecionados,all)
+  if(fresh.amount!==q.amount || fresh.bundle!==q.bundle || fresh.ids.length!==q.ids.length ||
+      fresh.ids.some((id,i)=>id!==q.ids[i]) || _gfsOptions.automatic!==!!_selPub.dados.pagamento_automatico) {
+    toast('A seleção mudou. Volte às fotos e confira os valores.'); return
   }
-  summary.insertAdjacentHTML('beforeend',`<div class="gfs-total" aria-live="polite"><span>Total a pagar</span><b>${fmtBRL(total)}</b></div>`)
-  if(!initial) summary.querySelector('input:checked')?.focus({preventScroll:true})
-  _gfsRenderPayment(total)
+  _gfsQuote={...q,token:_gfsOptions.token}
+  if(q.amount>1 && _gfsOptions.automatic) return _selPubPagarAgora(_gfsNode(all?'full':'keep'))
+  return _selPubEnviarPedido()
 }

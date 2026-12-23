@@ -9,17 +9,17 @@ function between(a,b) {
 const ui={}
 const doc={
   getElementById(id) {
-    return ui[id] ||= {style:{},value:'',options:[{},{}],querySelector:()=>null,
+    return ui[id] ||= {style:{},focus(){},value:'',options:[{},{}],querySelector:()=>null,
       insertAdjacentHTML(pos,content){ this.innerHTML+=content }}
   },
   querySelectorAll:()=>[]
 }
 const node=key=>doc.getElementById(key)
-const photos=Array.from({length:20},(_,i)=>({id:'f'+i}))
+const photos=Array.from({length:20},(_,i)=>({id:'f'+i,url:'https://example.invalid/'+i}))
 const selected=n=>new Set(photos.slice(0,n).map(f=>f.id))
 const gallery={qtd_incluida:10,preco_extra:35,faixas_preco:[{ate:1,preco:35},{ate:null,preco:25}],
   desconto_por_volume:true, preco_pacote_completo:147,qtd_disponivel:20}
-const d={galeria:gallery,fotos:photos,pagamento_automatico:true}
+const d={galeria:gallery,fotos:photos,pix:{chave:'never-show'},pagamento_automatico:true}
 const pub={dados:d,selecionados:selected(10),token:'test'}
 const calls=[]
 let savedAmount=147, tab
@@ -32,7 +32,7 @@ const client=new Function('_selPub','document','_selecaoPublicaFetch','window',
   'const location={href:"https://example.invalid/"},toast=()=>{},esc=String,fmtBRL=v=>"R$ "+v,abrirModal=()=>{},fecharModal=()=>{},_renderSelPub=()=>{};\n'+
   between('function _selPubCalcularTotal(', 'function _selPubRenderRegua(')+
   between('function _gfsNormal(', 'let _selPubBastidoresLiberados = []')+
-  'return {normal:_gfsNormal,total:_gfsTotal,offer:_gfsOffer,choice:_gfsChoice,open:_selPubAbrirConfirmar,choose:_gfsConfirm,pay:_selPubPagarAgora,quote:()=>_gfsQuote}'
+  'return {normal:_gfsNormal,total:_gfsTotal,offer:_gfsOffer,choice:_gfsChoice,open:_selPubAbrirConfirmar,choose:_gfsCheckout,quote:()=>_gfsQuote,close:_gfsClose}'
 )(pub,doc,fakeApi,{open(){return tab={location:{},close(){this.closed=true}}}})
 async function run(){
   check(client.normal({...gallery,desconto_por_volume:false},12)===60,'legacy tiers')
@@ -42,24 +42,49 @@ async function run(){
   for(const price of [null,0,250,300]) check(!client.offer({...d,galeria:{...gallery,preco_pacote_completo:price}}),'disabled offer')
   check(!client.offer({...d,fotos:photos.slice(0,19)}),'incomplete photo set')
   check(client.choice(d,selected(19),false).ids.length===19,'no silent upgrade')
+  const checkout=between('<div class="modal-overlay" id="modal-selecao-confirmar"', '<!-- visualizador de foto ampliada -->')
+  check(!/pix|type="radio"|qrcode/i.test(checkout) && !html.includes('pague via PIX manual') && !html.includes('Pague os extras via PIX') && !html.includes('selpub-confirmar-pix'),'no manual Pix in checkout')
+  check(!/pix|qrcode|setInterval/i.test(between('function _gfsNormal(', 'let _selPubBastidoresLiberados = []')),'no payment fallback or false deadline')
+  const full=node('gfs-full'), keep=node('gfs-keep'), msg=node('gfs-detail')
   client.open()
-  check(client.quote().amount===0 && node('selpub-btn-enviar').style.display==='','included checkout')
-  node('selpub-observacoes').value='edit'
-  client.choose(true)
-  check(client.quote().amount===147 && client.quote().ids.length===20 && node('selpub-btn-enviar').style.display==='none','switch to bundle')
-  client.choose(false)
-  check(client.quote().ids.length===10 && pub.selecionados.size===10 && node('selpub-observacoes').value==='edit','restore selection and notes')
+  check(!full.hidden && keep.textContent.includes('10 fotos sem custo extra') && full.textContent.includes('147'),'included and full')
+  check(msg.textContent.includes('103') && node('gfs-photos').innerHTML.includes('invalid/10"'),'true savings and remaining pictures')
+  check(calls.length===0 && !client.quote() && pub.selecionados.size===10,'no silent add-on')
+  client.close()
+  await client.choose(true)
+  check(calls.length===0,'no checkout after close')
+  pub.selecionados=selected(13)
+  client.open()
+  check(msg.textContent==='Inclua mais 7 fotos por R$ 72.' && keep.textContent.includes('75') && full.textContent.includes('147'),'increment and both totals')
+  const originalPrice=gallery.preco_pacote_completo
+  gallery.preco_pacote_completo=75
+  client.open()
+  check(msg.textContent.includes('mesmo preço'),'price parity')
+  gallery.preco_pacote_completo=null
+  client.open()
+  check(full.hidden && keep.className==='gfs-main' && keep.textContent==='Pagar R$ 75','no bundle')
+  d.pagamento_automatico=false
+  client.open()
+  check(keep.textContent==='Enviar 13 fotos · R$ 75','manual checkout')
+  gallery.preco_pacote_completo=originalPrice
+  client.open()
+  check(full.textContent==='Enviar 20 fotos · R$ 147','manual checkout with bundle')
+  d.pagamento_automatico=true
+  pub.selecionados=selected(20)
+  client.open()
+  check(full.hidden && keep.textContent.includes('147') && msg.textContent.includes('103'),'already selected all')
   pub.selecionados=selected(19)
-  d.pedido={status:'enviado',foto_ids:['f1'],valor_total:35}
+  d.pedido={status:'enviado',foto_ids:['f1'],valor_total:35,observacoes:'old'}
   client.open()
-  check(node('selpub-confirmar-resumo').innerHTML.includes('economize R$ 78'),'savings')
-  client.choose(true)
+  check(node('gfs-notes').open && msg.textContent.includes('economize R$ 78'),'savings and notes')
+  node('selpub-observacoes').value='edit'
   savedAmount=180
-  await client.pay()
-  check(calls.length===1 && tab.closed,'no checkout after price change')
+  await client.choose(true)
+  check(calls.length===1 && tab.closed && pub.selecionados.size===19,'no checkout after price change')
+  check(full.textContent.includes('147') && calls[0].params.observacoes==='edit','restore action after failure')
   savedAmount=147
   calls.length=0
-  await Promise.all([client.pay(),client.pay()])
+  await Promise.all([client.choose(true),client.choose(true)])
   check(calls.length===2 && calls[0].action==='enviar' && calls[0].params.foto_ids.length===20 && calls[1].action==='criar_pagamento','persist once before payment')
   check(pub.selecionados.size===20 && d.pedido.valor_total===147 && tab.location.href==='https://example.invalid/test','checkout response')
   check(!html.includes("select('*, selecao_pedidos(status, valor_total"),'no eager gallery query')
