@@ -1,0 +1,91 @@
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const part = name => fs.readFileSync(path.join(__dirname,'selection',name),'utf8').trimEnd()
+
+// Keep the original template intact. Fail the build on missing or ambiguous anchors.
+function patchSelectionSales(html) {
+  function one(key) {
+    const i=html.indexOf(key)
+    if(i<0 || i!==html.lastIndexOf(key)) throw Error('Selection template changed: '+key.slice(0,90))
+    return i
+  }
+  function swap(key,value) {
+    const i=one(key)
+    html=html.slice(0,i)+value+html.slice(i+key.length)
+  }
+  function span(from,to,value) {
+    const a=one(from), b=one(to)
+    if(a>=b) throw Error('Invalid selection template range')
+    html=html.slice(0,a)+value+'\n\n'+html.slice(b)
+  }
+  swap('</head>',part('sales-style.html')+'\n</head>')
+  swap('<div class="eventos-grid" id="selecao-lista"></div>',part('admin-list.html'))
+  swap("setAdminTab('selecao');iniciarSelecaoAdmin()", "setAdminTab('selecao');_gfsEnter()")
+  span('async function iniciarSelecaoAdmin() {','// ── editor de faixas de desconto progressivo',part('admin-list.js'))
+  swap("  await iniciarSelecaoAdmin()\n  abrirSelecaoDetalhe(galeriaId)","  await abrirSelecaoDetalhe(galeriaId)")
+  swap("  await iniciarSelecaoAdmin()\n  await abrirSelecaoDetalhe(g.id)","  await abrirSelecaoDetalhe(g.id)")
+  swap("  _selecaoVoltarLista()\n  renderSelecaoLista()","  _selecaoVoltarLista()")
+  swap('async function abrirSelecaoDetalhe(id) {','async function abrirSelecaoDetalhe(id) {\n  const request=++_gfs.detail')
+  swap('  _selOrdemModoAtivo = false\n  _selOrdemOriginalIds = []\n  _selOrdemArrastando = null\n  _selecaoDetalheAtual = { ...g, fotos:', '  if(request!==_gfs.detail) return\n  clearTimeout(_gfs.timer)\n  ++_gfs.seq\n  _gfs.covers?.disconnect()\n  _selOrdemModoAtivo = false\n  _selOrdemOriginalIds = []\n  _selOrdemArrastando = null\n  _selecaoDetalheAtual = { ...g, fotos:')
+  swap('function _selecaoVoltarLista() {','function _selecaoVoltarLista(reset=false) {\n  ++_gfs.detail\n  if(!reset) void iniciarSelecaoAdmin()')
+  swap('  const g = id ? store.selecaoGalerias.find(x => x.id === id) : null',
+    "  const g = id && _selecaoDetalheAtual?.id===id ? _selecaoDetalheAtual : null\n  if(id && !g){ toast('Reabra a galeria antes de editar.'); return }")
+  swap('  if (preselectId) sel.value = preselectId\n  _selecaoPessoaMudou()', 
+    "  if (preselectId) {\n    if(!opcoes.some(o=>o.id===preselectId)) sel.add(new Option(_selecaoDetalheAtual?.cliente_nome||'Cliente atual',preselectId))\n    sel.value=preselectId\n  } else _selecaoPessoaMudou()")
+  swap('        <div id="sel-faixas-lista"></div>',`        <label for="gfs-mode">Aplicar desconto</label>
+        <select id="gfs-mode" style="margin-bottom:10px"><option value="marginal">Só nas fotos de cada faixa</option><option value="volume">Em todas as extras pela quantidade total</option></select>
+        <div id="sel-faixas-lista"></div>`)
+  swap('    <div class="modal-secao">\n      <div class="modal-secao-titulo-row">\n        <div class="modal-secao-titulo" style="margin-bottom:0;">📈 Desconto Progressivo</div>',`    <div class="modal-secao">
+      <div class="field" style="margin:0">
+        <label for="gfs-price">Leve todas as fotos · preço total do pacote (R$)</label>
+        <input id="gfs-price" type="text" inputmode="decimal" maxlength="11" placeholder="Ex.: 147,00" aria-describedby="gfs-price-help">
+        <div class="meta" id="gfs-price-help">Deixe em branco para desativar. A oferta aparece ao confirmar, se custar menos que comprar todas as extras.</div>
+      </div>
+    </div>
+    <div class="modal-secao">
+      <div class="modal-secao-titulo-row">
+        <div class="modal-secao-titulo" style="margin-bottom:0;">📈 Desconto Progressivo</div>`)
+  swap("  document.getElementById('sel-expira').value = g?.expira_em ? g.expira_em.slice(0, 10) : ''",
+    "  _gfsEl('price').value=g?.preco_pacote_completo==null?'':Number(g.preco_pacote_completo).toFixed(2).replace('.',',')\n  _gfsEl('mode').value=g?.desconto_por_volume?'volume':'marginal'\n  document.getElementById('sel-expira').value=_gfsDate(g?.expira_em)")
+  swap("  const expira_em = expiraInput ? new Date(expiraInput + 'T23:59:59').toISOString() : null",`  const oldExpiry=id && id===_selecaoDetalheAtual?.id ? _selecaoDetalheAtual.expira_em : null
+  const expira_em=expiraInput && expiraInput===_gfsDate(oldExpiry) ? oldExpiry :
+    (expiraInput ? new Date(expiraInput+'T23:59:59-03:00').toISOString() : null)
+  const raw=_gfsEl('price').value.trim()
+  const preco_pacote_completo=raw ? Number(raw.replace(',','.')) : null
+  if(raw && (!/^[0-9]{1,8}([.,][0-9]{1,2})?$/.test(raw) || !(preco_pacote_completo>0))) {
+    toast('Informe um valor positivo, como 147,00, ou deixe em branco.'); return
+  }
+  const desconto_por_volume=!!faixas_preco && _gfsEl('mode').value==='volume'
+  if(desconto_por_volume && faixas_preco.some((f,i)=>!Number.isFinite(f.preco) || f.preco<0 ||
+    (i===faixas_preco.length-1 ? f.ate!==null : !(f.ate>(faixas_preco[i-1]?.ate||0))))) {
+    toast('Confira os valores e a ordem das faixas.'); return
+  }`)
+  const columns='qtd_incluida, preco_extra, faixas_preco, expira_em, evento_id'
+  if(html.split(columns).length!==3) throw Error('Expected insert and update')
+  html=html.split(columns).join(columns+', preco_pacote_completo, desconto_por_volume')
+  swap('>Pedido do cliente</h3>',">Pedido do cliente${pedido.pacote_completo?' · Pacote completo':''}</h3>")
+  swap("${g.expira_em ? ' · expira ' + fmtData(g.expira_em) : ''}", "${g.desconto_por_volume?' · Desconto por quantidade':''}${g.expira_em?' · expira '+fmtData(_gfsDate(g.expira_em)):''}</div><div class=\"meta\" style=\"margin-bottom:12px;\">${g.preco_pacote_completo?'Pacote completo · '+fmtBRL(g.preco_pacote_completo):'Pacote completo desativado'}")
+  swap("    fmtBRL(precoBase) + ' por foto'", `    fmtBRL(precoBase) + ' por foto'
+  if(titulo && g.desconto_por_volume && faixas?.length>1) {
+    const f=faixas.find(f=>f.ate==null||extras<=f.ate)
+    titulo.textContent='Extras · '+fmtBRL(f?.preco??precoBase)+' cada'
+    if(extras<=faixas[0].ate) titulo.textContent+=' · '+(Number(faixas[0].ate)+1)+' ou mais por '+fmtBRL(faixas[1].preco)+' cada'
+  }`)
+  swap("    const total = _selPubCalcularTotal(faixas, g.preco_extra, extras)", "    const total = _gfsTotal(_selPub.dados,_selPub.selecionados.size)")
+  span('function _selPubAbrirConfirmar() {','  const pix = _selPub.dados.pix',part('pricing.js')+'\n\nfunction _gfsRenderPayment(total) {')
+  swap("  const podePagarAutomatico = total > 0 && _selPub.dados.pagamento_automatico","  const podePagarAutomatico = total > 1 && _selPub.dados.pagamento_automatico")
+  span("  document.getElementById('selpub-observacoes').value = _selPub.dados.pedido?.observacoes || ''","let _selPubBastidoresLiberados = []","}\n\n"+part('payment.js'))
+  swap("  const total = _selPubCalcularTotal(g.faixas_preco, g.preco_extra, extras)", "  const total = _gfsTotal(_selPub.dados,n)")
+  for(const name of ['nAtual','nDepois']) {
+    swap('_selPubCalcularTotal(g.faixas_preco, g.preco_extra, Math.max(0, '+name+' - g.qtd_incluida))', '_gfsTotal(d,'+name+')')
+  }
+  swap("  const delta = totalDepois - totalAtual\n  if (marcada) {", `  const delta = Math.round((totalDepois-totalAtual)*100)/100
+  if ((marcada && delta>0) || (!marcada && delta<=0 && nDepois>g.qtd_incluida)) {
+    btn.textContent=(marcada?'Desmarcar':'Adicionar')+' · Novo total '+fmtBRL(totalDepois)
+  } else if (marcada) {`)
+  swap('    _selPub.selecionados = new Set(salvos)', `    const ids=new Set(data.fotos.map(f=>f.id))
+    _selPub.selecionados = new Set(Array.isArray(salvos)?salvos.filter(id=>ids.has(id)):[])`)
+  return html
+}
+module.exports={patchSelectionSales}

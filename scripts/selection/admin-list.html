@@ -1,0 +1,20 @@
+<div class="gfs-tools">
+  <div class="gfs-tabs" role="group" aria-label="Situação das galerias">
+    <button type="button" data-gfs="abertas" aria-pressed="true" onclick="_gfsTab('abertas')">Em aberto</button>
+    <button type="button" data-gfs="pagas" aria-pressed="false" onclick="_gfsTab('pagas')">Pago / Liberado</button>
+    <button type="button" data-gfs="expiradas" aria-pressed="false" onclick="_gfsTab('expiradas')">Expiradas</button>
+  </div>
+  <div class="gfs-filters">
+    <input id="gfs-search" type="search" aria-label="Buscar galerias" maxlength="120" placeholder="Buscar por aluno, responsável, telefone ou título" oninput="_gfsFilter(true)">
+    <select id="gfs-event" aria-label="Filtrar por evento" onchange="_gfsFilter()"><option value="">Todos os eventos</option></select>
+    <select id="gfs-filter" aria-label="Filtrar por situação" onchange="_gfsFilter()">
+      <option value="">Todos os filtros</option><option value="pendente">Aguardando seleção</option>
+      <option value="enviada">Aguardando aprovação</option><option value="sem_fotos">Sem fotos</option>
+      <option value="com_fotos">Com fotos</option><option value="extras">Com extras</option>
+      <option value="sem_pacote">Sem preço do pacote</option><option value="pacote">Pacote escolhido</option>
+    </select>
+    <button class="btn btn-sm" type="button" onclick="_gfsClear()">Limpar</button>
+  </div>
+  <div class="gfs-footer"><span id="gfs-count" class="meta" role="status"></span><div id="gfs-page"></div></div>
+</div>
+<div class="eventos-grid" id="selecao-lista"></div>

@@ -1,0 +1,25 @@
+<style id="gf-selection-sales">
+#selecao-lista-wrap .section-h,#selecao-lista-wrap .section-h>div{flex-wrap:wrap}
+.gfs-tools{margin-bottom:16px}
+.gfs-tabs,.gfs-footer,#gfs-page{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gfs-tabs{border-bottom:1px solid rgba(207,174,119,.22);gap:18px}
+.gfs-tabs button{font:inherit;font-size:14px;cursor:pointer;background:none;border:none;color:inherit;opacity:.72;padding:12px 2px;border-bottom:2px solid transparent}
+.gfs-tabs button[aria-pressed=true]{color:var(--ouro-luz);border-color:currentColor;opacity:1;font-weight:600}
+.gfs-filters{display:grid;gap:10px;grid-template-columns:2fr 1.25fr 1fr auto;align-items:center;margin:16px 0 12px}
+.gfs-filters input,.gfs-filters select{min-width:0;width:100%;color:inherit;padding:10px 12px;background:#180d14;border:1px solid #604535;border-radius:10px;font:inherit;font-size:14px;min-height:42px}
+.gfs-footer{justify-content:space-between;min-height:34px}
+#selecao-lista .evento-card{cursor:pointer}
+#selecao-lista .gfs-pending{color:var(--ouro-luz)}
+#modal-selecao-confirmar .gfs-choice{display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:12px 14px;border-radius:14px;margin:8px 0;line-height:1.45;border:1px solid rgba(151,126,95,.42);color:inherit}
+#modal-selecao-confirmar .gfs-choice input{flex:0 0 17px;width:17px;height:17px;margin:3px 0;accent-color:#a68041}
+#modal-selecao-confirmar .gfs-choice:has(input:checked){outline:2px solid #b49352;background:rgba(188,148,84,.10)}
+#modal-selecao-confirmar .gfs-choice strong{display:block;font-size:15px;color:inherit}
+#modal-selecao-confirmar .gfs-choice small{font-size:13px;display:block;margin-top:4px}
+#modal-selecao-confirmar .gfs-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding-top:10px;font-size:16px}
+#modal-selecao-confirmar .gfs-bundle{background:linear-gradient(110deg,#451328,#2b0d1d);color:#fff5e7;border-color:#c8a86e}
+#modal-selecao-confirmar .gfs-bundle:has(input:checked){background:#46182c}
+#modal-selecao-confirmar .gfs-bundle strong{color:#ffe1a5}
+#modal-selecao-confirmar .modal{max-height:90vh;max-height:90dvh;overflow-y:auto}
+@media(max-width:840px){.gfs-filters{grid-template-columns:1fr 1fr}.gfs-filters input{grid-column:1/-1}.gfs-filters button{justify-self:start}.gfs-tabs{gap:12px}.gfs-tabs button{font-size:13px}}
+@media(max-width:390px){.gfs-tabs{gap:7px}.gfs-tabs button{font-size:12px}.gfs-filters{grid-template-columns:1fr}}
+</style>
