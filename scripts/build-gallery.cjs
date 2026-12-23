@@ -475,7 +475,8 @@ function main() {
   const { patchAlbumDownload } = require('./patch-album-download.cjs');
   const { patchAlbumDirect } = require('./patch-album-direct.cjs');
   const html = patchAlbumDirect(patchAlbumDownload(patchSelectionBulkDownload(patchSelectionAdminDownload(patchStableGalleryScroll(patchIndex(fs.readFileSync(sourceIndex, 'utf8')))))));
-  const studioHtml = patchStudioNav(html);
+  const { patchProfessorGallery } = require('./patch-professor-gallery.cjs');
+  const studioHtml = patchProfessorGallery(patchStudioNav(html));
   // Galeria normal: nao exibir o aviso temporario de instabilidade.
   // A pagina de contingencia permanece disponivel por acesso direto.
   fs.writeFileSync(path.join(dist, 'index.html'), studioHtml);
