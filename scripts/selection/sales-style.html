@@ -53,9 +53,9 @@
 /* Only the public selection screen. Shared album + download controls keep their own styles. */
 #view-selecao .gfs-heading{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin:0 4px 16px}
 #view-selecao .gfs-heading h2{font:600 clamp(23px,3vw,30px)/1.15 var(--serif);letter-spacing:-.02em;margin:0;color:#39131f;overflow-wrap:anywhere}
-.gfs-client,.gfs-date,#gfs-order-state{font-size:14px;color:#605456;font-weight:400}
+.gfs-client,#gfs-order-state{font-size:14px;color:#605456;font-weight:400}
 .gfs-client{margin-top:4px}
-.gfs-date{font-variant-numeric:tabular-nums}
+.gfs-heading .selpub-badge-expira{margin:4px 0 0;font-variant-numeric:tabular-nums}
 .gfs-guide{margin:0 3px 14px;background:#fcf6ed;border:1px solid #e8dbca;border-radius:14px;padding:14px 18px;color:#594448;font-weight:400;font-size:15px;line-height:1.45;text-wrap:pretty}
 .gfs-guide strong{display:block;font-size:18px;color:#51172b;font-weight:600}
 .gfs-guide div{margin-top:3px}
@@ -71,9 +71,9 @@
 .gfs-empty button{margin:6px}
 #selpub-grid{padding-bottom:calc(75px + env(safe-area-inset-bottom))}
 #selpub-grid .selpub-card{border-radius:10px}
-#selpub-grid .selpub-card.on{border-color:#59162d;box-shadow:0 3px 8px #59162d1a;transform:none}
+#selpub-grid .selpub-card.on{border-color:var(--gf-verde-vivo);box-shadow:0 3px 8px #10b98133;transform:none}
 #selpub-grid .selpub-card .check{border:2px solid white;background:rgba(0,0,0,.28)}
-#selpub-grid .selpub-card.on .check{background:#59162d}
+#selpub-grid .selpub-card.on .check{background:var(--gf-verde-vivo)}
 #selpub-grid .selpub-zoom svg{position:relative;z-index:1}
 #selpub-sticky.gfs-selecting{gap:12px;height:auto;min-height:74px;padding:10px max(18px,calc((100vw - 1434px)/2)) calc(10px + env(safe-area-inset-bottom));background:#fff}
 #selpub-sticky.gfs-selecting .selpub-sticky-resumo{white-space:normal;line-height:1.35;font-weight:400;font-size:14px;color:#604d54;overflow:visible}
@@ -85,7 +85,7 @@
   .gfs-filters-public{gap:4px;width:100%}
   .gfs-filters-public button{font-size:clamp(12px,3.55vw,14px);padding:6px 4px;flex:auto}
   .gfs-filters-public button span{margin-left:1px}
-  .gfs-client,.gfs-date,#gfs-order-state{font-size:13px}
+  .gfs-client,#gfs-order-state{font-size:13px}
   #view-selecao .gfs-heading{margin-bottom:12px}
   .gfs-guide{padding:11px 12px;margin-bottom:10px;font-size:14px}
   .gfs-guide div span{padding:0 1px}

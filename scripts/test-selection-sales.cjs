@@ -64,6 +64,7 @@ async function run(){
   const controls=new Function('_selPub','document',
     'const esc=String,fmtBRL=n=>"R$ "+n.toFixed(2).replace(".",","), _selPubFiltro="todas";\n'+
     'function _selPubSalvarLocal(){} function _selPubRenderGrid(){} \n'+
+    between('function _selPubBadgeExpiracao(', 'let _selPubPollingLiberado')+
     between('function _selPubToggle(fotoId)', 'function _selPubSalvarLocal()')+
     between('function _selPubCalcularTotal(', 'function _selPubAbrirLightbox(')+
     between('function _gfsNormal(', 'let _selPubBastidoresLiberados = []')+
@@ -76,6 +77,9 @@ async function run(){
     check(summary.innerHTML.includes(detail) && next.disabled===(n===0),'footer '+n+' '+summary.innerHTML)
   }
   check(controls.header(state.dados).includes('Escolha até 10 fotos sem custo extra'),'included visible')
+  const dated=ms=>controls.header({...state.dados,galeria:{...gallery,expira_em:new Date(Date.now()+ms).toISOString()}})
+  check(dated(7*86400000+60000).includes('⏳ Esta galeria expira em 7 dias'),'relative expiry')
+  check(!dated(-1).includes('⏳')&&!controls.header(state.dados).includes('⏳'),'no misleading expiry')
   check(controls.guide(gallery,20).includes('2 ou mais por R$ 25 cada'),'volume info')
   check(controls.guide({...gallery,desconto_por_volume:false},20).includes('Da 2ª em diante'),'marginal info')
   check(!controls.guide(gallery,8).includes('R$'),'no extras when all included')

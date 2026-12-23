@@ -32,11 +32,10 @@ function _gfsGuide(g, size) {
 }
 function _gfsSelectionHeader(d) {
   const g=d.galeria
-  const deadline=g.expira_em ? new Date(g.expira_em).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'}) : ''
   const name=g.cliente_nome && g.cliente_nome!==g.titulo ? esc(g.cliente_nome) : ''
   return `<div class="gfs-heading">
     <div><h2>${esc(g.titulo)}</h2>${name?'<div class="gfs-client">'+name+'</div>':''}</div>
-    ${deadline?'<div class="gfs-date">Escolha até '+deadline+'</div>':''}
+    ${_selPubBadgeExpiracao(g.expira_em)}
   </div>
   ${_gfsGuide(g,d.fotos.length)}
   <div class="gfs-controls">
