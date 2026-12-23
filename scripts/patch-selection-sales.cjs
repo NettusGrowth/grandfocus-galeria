@@ -91,8 +91,16 @@ function patchSelectionSales(html) {
   if ((marcada && delta>0) || (!marcada && delta<=0 && nDepois>g.qtd_incluida)) {
     btn.textContent=(marcada?'Desmarcar':'Adicionar')+' · Novo total '+fmtBRL(totalDepois)
   } else if (marcada) {`)
-  swap('    _selPub.selecionados = new Set(salvos)', `    const ids=new Set(data.fotos.map(f=>f.id))
-    _selPub.selecionados = new Set(Array.isArray(salvos)?salvos.filter(id=>ids.has(id)):[])`)
+  span('  // crash recovery: sem pedido enviado ainda', 'function _renderSelPubExpiradaCard(', `  _selPub.selecionados = _gfsDraft(data,token)
+  _renderSelPub()
+}
+
+`+part('draft.js'))
+  swap('id="selpub-card-${f.id}" onclick=', 'data-loading="true" id="selpub-card-${f.id}" onclick=')
+  swap('      <img src="${f.url}" ${lazy} alt="" onload="this.classList.add(\'gf-loaded\')">\n      <button class="selpub-zoom" onclick="event.stopPropagation();_selPubAbrirLightbox', 
+    '      <img src="${f.url}" ${lazy} alt="" onload="this.classList.add(\'gf-loaded\');this.parentElement.removeAttribute(\'data-loading\')" onerror="_gfsImageError(this)">\n      <button class="selpub-zoom" onclick="event.stopPropagation();_selPubAbrirLightbox')
+  swap('  if (abrindo) iniciarSinoNotificacoes()', '  if (abrindo) { if (_gfNotifAdmin()) _gfNotifAtualizar(true); else iniciarSinoNotificacoes() }')
+  swap('/assets/gf-priority-notifications.js"', '/assets/gf-priority-notifications.js?v=20261223-orders"')
   return html
 }
 module.exports={patchSelectionSales}

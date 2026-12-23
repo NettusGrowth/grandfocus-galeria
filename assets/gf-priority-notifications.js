@@ -2,6 +2,7 @@
    RLS: os registros só são consultáveis por administradores.
    Realtime com consulta periódica como contingência, sem consultas de fotos.
 */
+const _gfNotifFila=new Map();
 let _gfNotifDados=[];
 let _gfNotifLidas=new Set();
 let _gfNotifConhecidas=new Set();
@@ -62,6 +63,7 @@ function _gfNotifAtualizarSom(){
 function _gfNotifParar(){
   if(_gfNotifTimer)clearInterval(_gfNotifTimer);
   _gfNotifTimer=null;
+  _gfNotifFila.clear();
   _gfNotifDados=[];_gfNotifLidas=new Set();_gfNotifConhecidas=new Set();
   _gfNotifIniciada=false;_gfNotifTemBase=false;_gfNotifCarregando=false;_gfNotifPendente=false;
   _gfNotifUltimaConsulta=0;_gfNotifInicializadoEm=0;
@@ -114,6 +116,8 @@ async function _gfNotifAtualizar(forcar=false){
     if(resposta.error)throw resposta.error;
     if(!_gfNotifAdmin()||currentUser.id!==userId)return;
     const lidas=new Set((resposta.data||[]).map(x=>x.notificacao_id));
+    // Don't let an older in-flight query overwrite a live notification.
+    if(_gfNotifPendente)return;
     const anterior=_gfNotifConhecidas;
     const primeira=!_gfNotifTemBase;
     const novos=registros.filter(r=>!primeira&&!anterior.has(r.id)&&!lidas.has(r.id)
@@ -123,7 +127,8 @@ async function _gfNotifAtualizar(forcar=false){
     _gfNotifLidas=lidas;
     _gfNotifDados=registros;
     _gfNotifDesenhar();
-    if(novos.length){
+    if(document.visibilityState==='hidden') novos.forEach(x=>_gfNotifFila.set(x.id,x));
+    else if(novos.length){
       const escolhidos=novos.sort((a,b)=>b.prioridade-a.prioridade||b.criado_em.localeCompare(a.criado_em)).slice(0,2);
       escolhidos.reverse().forEach(x=>_gfNotifMostrarPopup(x));
       _gfNotifTocarSom();
@@ -220,9 +225,17 @@ function _gfNotifMostrarPopup(n){
   while(pilha.children.length>3)pilha.firstElementChild.remove();
   setTimeout(()=>_gfNotifFecharPopup(n.id),duracao);
 }
-function _gfNotifRealtime(){
+function _gfNotifRealtime(payload){
   if(!_gfNotifAdmin())return;
-  // Realtime chega com RLS; recarregamos pelo mesmo canal autenticado do sino.
+  // INSERT is RLS-filtered. Paint the bell now, reconcile receipts afterwards.
+  const row=payload?.new;
+  if(row?.tipo==='selecao_enviada' && row.id && !_gfNotifConhecidas.has(row.id)){
+    _gfNotifConhecidas.add(row.id);
+    _gfNotifDados=[row,..._gfNotifDados].slice(0,80);
+    _gfNotifDesenhar();
+    if(document.visibilityState==='hidden')_gfNotifFila.set(row.id,row);
+    else { _gfNotifMostrarPopup(row); _gfNotifTocarSom(); }
+  }
   _gfNotifAtualizar(true);
 }
 document.addEventListener('pointerdown',_gfNotifDestravarAudio,{passive:true});
@@ -230,5 +243,11 @@ window.addEventListener('focus',()=>{
   if(_gfNotifAdmin()&&Date.now()-_gfNotifUltimaConsulta>6000)_gfNotifAtualizar(true);
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&_gfNotifAdmin())_gfNotifAtualizar(true);
+  if(document.visibilityState==='visible'&&_gfNotifAdmin()){
+    const unread=[..._gfNotifFila.values()].filter(x=>!_gfNotifLidas.has(x.id));
+    _gfNotifFila.clear();
+    unread.slice(-2).forEach(_gfNotifMostrarPopup);
+    if(unread.length)_gfNotifTocarSom();
+    _gfNotifAtualizar(true);
+  }
 });

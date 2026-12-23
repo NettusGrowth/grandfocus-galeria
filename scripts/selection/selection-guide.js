@@ -45,7 +45,8 @@ function _gfsSelectionHeader(d) {
         `<button type="button" aria-pressed="${_selPubFiltro===key}" onclick="_selPubFiltrar('${key}')">${label} <span id="gfs-n-${key}"></span></button>`
       ).join('')}
     </div>
-    <div id="gfs-order-state"></div>
+    <div class="gfs-previous"><span id="gfs-order-state"></span>
+      <button hidden type="button" id="gfs-restore" onclick="_gfsRestoreSent()">Usar seleção enviada</button></div>
   </div>`
 }
 function _gfsOrderState(d,selected) {
@@ -54,6 +55,8 @@ function _gfsOrderState(d,selected) {
   if(p.status==='pago') return 'Pagamento confirmado. Aguarde a liberação.'
   const ids=p.foto_ids||[]
   const unchanged=ids.length===selected.size && ids.every(id=>selected.has(id))
+  if(!unchanged && p.pacote_completo) return 'Pedido anterior · Pacote completo'
+  if(!unchanged && !selected.size) return 'Há uma seleção enviada.'
   return unchanged?'Seleção enviada. Você ainda pode editar.':'Alterações ainda não enviadas.'
 }
 function _selPubAtualizarContador() {
@@ -69,6 +72,10 @@ function _selPubAtualizarContador() {
     document.getElementById('gfs-n-'+key).textContent=String(value)
   }
   document.getElementById('gfs-order-state').textContent=_gfsOrderState(d,selected)
+  const recover=document.getElementById('gfs-restore')
+  const sent=d.pedido?.foto_ids || []
+  recover.hidden=d.pedido?.status!=='enviado'||!sent.length||(sent.length===n && sent.every(id=>selected.has(id)))
+  if(!recover.hidden) recover.textContent='Usar seleção enviada ('+sent.length+')'
   const summary=document.getElementById('selpub-sticky-resumo')
   const heading=n ? _gfsCount(n)+(n===1?' escolhida':' escolhidas') : 'Nenhuma foto escolhida'
   let sub=n?'Sem custo extra':'Toque nas fotos para escolher'

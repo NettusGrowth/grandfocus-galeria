@@ -29,12 +29,37 @@ const fakeApi=async(action,token,pass,params)=>{
     :{data:{checkout_url:'https://example.invalid/test'}}
 }
 const client=new Function('_selPub','document','_selecaoPublicaFetch','window',
-  'const location={href:"https://example.invalid/"},toast=()=>{},esc=String,fmtBRL=v=>"R$ "+v,abrirModal=()=>{},fecharModal=()=>{},_renderSelPub=()=>{};\n'+
+  'function _selPubSalvarLocal(){} function _selPubAtualizarContador(){} const location={href:"https://example.invalid/"},toast=()=>{},esc=String,fmtBRL=v=>"R$ "+v,abrirModal=()=>{},fecharModal=()=>{},_renderSelPub=()=>{};\n'+
   between('function _selPubCalcularTotal(', 'function _gfsGuide(')+
   between('function _gfsNormal(', 'let _selPubBastidoresLiberados = []')+
   'return {normal:_gfsNormal,total:_gfsTotal,offer:_gfsOffer,choice:_gfsChoice,open:_selPubAbrirConfirmar,choose:_gfsCheckout,quote:()=>_gfsQuote,close:_gfsClose}'
 )(pub,doc,fakeApi,{open(){return tab={location:{},close(){this.closed=true}}}})
+const notices=require('node:fs').readFileSync('assets/gf-priority-notifications.js','utf8')
+const events=[]
+const page={visibilityState:'visible',addEventListener(){}}
+const bell=new Function('document','window','events',notices+
+  '\nlet currentUser={id:"me"},meuPerfil={role:"super_admin"}; _gfNotifDesenhar=()=>{}; _gfNotifAtualizar=()=>{};_gfNotifMostrarPopup=r=>events.push(r.id); _gfNotifTocarSom=()=>{}; return {receive:_gfNotifRealtime,role:r=>meuPerfil.role=r,queued:()=>_gfNotifFila.size}')(page,{addEventListener(){}},events)
+for(const id of ['a','a','b']) bell.receive({new:{tipo:'selecao_enviada',id}})
+check(events.join()==='a,b','one popup per submission')
+page.visibilityState='hidden'
+bell.receive({new:{tipo:'selecao_enviada',id:'c'}})
+bell.role('professor')
+bell.receive({new:{tipo:'selecao_enviada',id:'d'}})
+check(bell.queued()===1 && events.length===2,'deferred popup, admin only')
+
 async function run(){
+  const memory=new Map()
+  const draft=new Function('localStorage',between('function _gfsDraft(', 'function _gfsRestoreSent(')+'return _gfsDraft')({getItem:k=>memory.get(k)??null})
+  const sent={...d,pedido:{status:'enviado',pacote_completo:true,foto_ids:photos.map(x=>x.id)}}
+  check(!draft(sent,'demo').size,'no inherited bundle')
+  memory.set('gf_sel_demo','["f1","f2","f3","gone","f1"]')
+  check([...draft(sent,'demo')].join()==='f1,f2,f3' && !draft(d,'other').size,'isolated draft')
+  memory.set('gf_sel_demo','[]')
+  check(!draft(sent,'demo').size,'deliberate empty')
+  sent.pedido.status='pago'
+  check(draft(sent,'demo').size===20,'paid order remains authoritative')
+  check(html.includes('data-loading="true"') && html.includes('i < 6'),'loading')
+  check(!html.includes('localStorage.removeItem(\'gf_sel_\'+q.token)'),'keep manual selection after checkout')
   const state={dados:{...d,pedido:{status:'enviado',foto_ids:photos.map(f=>f.id)}},selecionados:selected(20)}
   const controls=new Function('_selPub','document',
     'const esc=String,fmtBRL=n=>"R$ "+n.toFixed(2).replace(".",","), _selPubFiltro="todas";\n'+
@@ -58,7 +83,7 @@ async function run(){
   checkState(20,'Pacote completo · R$ 147,00')
   for(let i=19;i>=0;--i) controls.toggle('f'+i)
   checkState(0,'Nenhuma foto escolhida')
-  check(node('gfs-order-state').textContent.includes('ainda não enviadas'),'pending edit')
+  check(node('gfs-order-state').textContent.includes('Há uma seleção enviada'),'separate previous order')
   for(let i=0;i<20;++i) {
     controls.toggle('f'+i)
     if(i<=9) checkState(i+1,'Sem custo extra')
@@ -124,7 +149,7 @@ async function run(){
   calls.length=0
   await Promise.all([client.choose(true),client.choose(true)])
   check(calls.length===2 && calls[0].action==='enviar' && calls[0].params.foto_ids.length===20 && calls[1].action==='criar_pagamento','persist once before payment')
-  check(pub.selecionados.size===20 && d.pedido.valor_total===147 && tab.location.href==='https://example.invalid/test','checkout response')
+  check(pub.selecionados.size===19 && d.pedido.foto_ids.length===20 && d.pedido.valor_total===147 && tab.location.href==='https://example.invalid/test','checkout response')
   check(!html.includes("select('*, selecao_pedidos(status, valor_total"),'no eager gallery query')
   const pending=[], store={eventos:[],selecaoGalerias:[]}
   const api={rpc:(name,args)=>new Promise(resolve=>pending.push({name,args,resolve}))}

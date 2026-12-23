@@ -54,7 +54,8 @@ async function _gfsSaveOrder() {
   }
   if(q.token!==_selPub.token || ['pago','liberado'].includes(_selPub.dados.pedido?.status)) return false
   _selPub.dados.pedido={...saved,foto_ids:q.ids,status:'enviado',observacoes}
-  _selPub.selecionados=new Set(q.ids)
-  try { localStorage.removeItem('gf_sel_'+q.token) } catch {}
+  // A bundle expands the order only. Preserve the client's individual picks.
+  _selPubSalvarLocal()
+  _selPubAtualizarContador()
   return true
 }
