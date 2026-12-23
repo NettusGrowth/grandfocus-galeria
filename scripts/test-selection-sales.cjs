@@ -81,11 +81,11 @@ async function run(){
       node('gfs-n-pendentes').textContent===String(20-n),'live counters '+n)
     check(summary.innerHTML.includes(detail) && next.disabled===(n===0),'footer '+n+' '+summary.innerHTML)
   }
-  check(controls.header(state.dados).includes('Escolha até 10 fotos sem custo extra'),'included visible')
+  check(controls.header(state.dados).includes('Selecione todas as suas favoritas!</strong><div>Seu pacote inclui 10 fotos.'),'included visible')
   const dated=ms=>controls.header({...state.dados,galeria:{...gallery,expira_em:new Date(Date.now()+ms).toISOString()}})
   check(dated(7*86400000+60000).includes('⏳ Esta galeria expira em 7 dias'),'relative expiry')
   check(!dated(-1).includes('⏳')&&!controls.header(state.dados).includes('⏳'),'no misleading expiry')
-  check(controls.guide(gallery,20).includes('2 ou mais por R$ 25 cada'),'volume info')
+  check(controls.guide(gallery,20).includes('1 foto extra por R$ 35 <span>·</span> A partir de 2, R$ 25 cada'),'volume info')
   check(controls.guide({...gallery,desconto_por_volume:false},20).includes('Da 2ª em diante'),'marginal info')
   check(!controls.guide(gallery,8).includes('R$'),'no extras when all included')
   controls.update()

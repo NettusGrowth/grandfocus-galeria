@@ -7,7 +7,8 @@ function _gfsGuide(g, size) {
   const price=v=>fmtBRL(v).replace(/,00$/,'')
   const title=max===size
     ? (size===1?'Esta foto está incluída':'Todas as fotos estão incluídas')
-    : max ? 'Escolha até '+_gfsCount(max)+' sem custo extra' : 'Escolha suas fotos'
+    : max ? 'Selecione todas as suas favoritas!' : 'Escolha suas fotos'
+  const summary=max && max<size ? '<div>Seu pacote inclui '+_gfsCount(max)+'.</div>' : ''
   const details=[]
   if(max<size) {
     let from=1
@@ -19,7 +20,9 @@ function _gfsGuide(g, size) {
       if(fees.length===1) rule=amount+' por foto'+(included?' extra':'')
       else if(g.desconto_por_volume) {
         const range=end===from ? from : end===Infinity ? from+' ou mais' : from+' a '+end
-        rule=range+(from===1?' '+label+(end===1?'':'s'):'')+' por '+amount+(end===1?'':' cada')
+        if(from===1 && end===1 && included) rule='1 foto extra por '+amount
+        else if(from>1 && end===Infinity) rule='A partir de '+from+', '+amount+' cada'
+        else rule=range+(from===1?' '+label+(end===1?'':'s'):'')+' por '+amount+(end===1?'':' cada')
       } else {
         const range=end===from ? from+'ª' : end===Infinity ? 'Da '+from+'ª em diante' : from+'ª à '+end+'ª'
         rule=range+(end===Infinity?'':' '+label)+' por '+amount+(end===from?'':' cada')
@@ -28,7 +31,7 @@ function _gfsGuide(g, size) {
       from=end+1
     }
   }
-  return `<div class="gfs-guide"><strong>${title}</strong>${details.length?'<div>'+details.join(' <span>·</span> ')+'</div>':''}</div>`
+  return `<div class="gfs-guide"><strong>${title}</strong>${summary}${details.length?'<div>'+details.join(' <span>·</span> ')+'</div>':''}</div>`
 }
 function _gfsSelectionHeader(d) {
   const g=d.galeria
