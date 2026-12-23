@@ -87,10 +87,42 @@ function patchSelectionSales(html) {
   for(const name of ['nAtual','nDepois']) {
     swap('_selPubCalcularTotal(g.faixas_preco, g.preco_extra, Math.max(0, '+name+' - g.qtd_incluida))', '_gfsTotal(d,'+name+')')
   }
-  swap("  const delta = totalDepois - totalAtual\n  if (marcada) {", `  const delta = Math.round((totalDepois-totalAtual)*100)/100
-  if ((marcada && delta>0) || (!marcada && delta<=0 && nDepois>g.qtd_incluida)) {
-    btn.textContent=(marcada?'Desmarcar':'Adicionar')+' · Novo total '+fmtBRL(totalDepois)
-  } else if (marcada) {`)
+  span('function _selPubLightboxTapZoom() {',';(function _selPubLightboxGestosSetup()',`function _selPubLightboxTapZoom(event) {
+  const img=document.getElementById('selpub-lightbox-img')
+  const wrap=img.parentElement
+  const enlarge=_selPubLightboxEscala<=1
+  const rect=img.getBoundingClientRect()
+  _selPubLightboxEscala=enlarge?2:1
+  wrap.classList.toggle('zoomed',enlarge)
+  img.style.transform=enlarge?'scale(2)':''
+  wrap.scrollLeft=enlarge?(event.clientX-rect.left)*2-wrap.clientWidth/2:0
+  wrap.scrollTop=enlarge?(event.clientY-rect.top)*2-wrap.clientHeight/2:0
+}`)
+  swap('event.stopPropagation();_selPubLightboxTapZoom()"','event.stopPropagation();_selPubLightboxTapZoom(event)"')
+  swap('      img.style.transform = \`scale(\${_selPubLightboxEscala})\`',`      const before=img.getBoundingClientRect()
+      const x=(e.touches[0].clientX+e.touches[1].clientX)/2
+      const y=(e.touches[0].clientY+e.touches[1].clientY)/2
+      const area=wrap.getBoundingClientRect()
+      img.style.transform='scale('+_selPubLightboxEscala+')'
+      wrap.scrollLeft=(x-before.left)*img.clientWidth*_selPubLightboxEscala/before.width-(x-area.left)
+      wrap.scrollTop=(y-before.top)*img.clientHeight*_selPubLightboxEscala/before.height-(y-area.top)`)
+  span('  const delta = totalDepois - totalAtual\n  if (marcada) {','  _selPubPrecarregarVizinhas(d, _selPubLightboxIdx)',`  const delta=Math.round((totalDepois-totalAtual)*100)/100
+  const action=marcada?'Desmarcar':'Selecionar'
+  const paid=d.pedido?.status==='pago'
+  btn.disabled=paid
+  btn.setAttribute('aria-pressed',String(marcada))
+  const detail=delta===0?'':((marcada && delta>0)||(!marcada && delta<0))?
+    ' · Total '+fmtBRL(totalDepois):' · '+(delta>0?'+':'−')+fmtBRL(Math.abs(delta))
+  btn.textContent=paid?'Pedido pago':action+detail`)
+  swap('function _selecaoSlugGerarDoTitulo() {', `function _gfFriendly(titulo) {
+  const stem=(_slugify(titulo.trim().split(/\\s+/)[0])||'ensaio').slice(0,28)
+  const chars='abcdefghijklmnopqrstuvwxyz234567'
+  return stem+'-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>chars[n%32]).join('')
+}
+function _selecaoSlugGerarDoTitulo() {`)
+  swap(".value = _slugify(document.getElementById('sel-titulo').value)",".value = _gfFriendly(document.getElementById('sel-titulo').value)")
+  swap("const slug = _slugify(document.getElementById('sel-slug').value) || _slugify(titulo) || null","const slug = _slugify(document.getElementById('sel-slug').value) || _gfFriendly(titulo)")
+  swap("Deixe em branco pra gerar automaticamente do título ao salvar. Vira o link /s/slug-do-ensaio — sem token feio na URL.","Em branco, usamos o primeiro nome do título e um sufixo aleatório. Evite links fáceis de adivinhar.")
   span('  // crash recovery: sem pedido enviado ainda', 'function _renderSelPubExpiradaCard(', `  _selPub.selecionados = _gfsDraft(data,token)
   _renderSelPub()
 }

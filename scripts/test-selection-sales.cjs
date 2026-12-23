@@ -47,6 +47,11 @@ bell.role('professor')
 bell.receive({new:{tipo:'selecao_enviada',id:'d'}})
 check(bell.queued()===1 && events.length===2,'deferred popup, admin only')
 
+const viewer=between('function _renderSelPubLightboxAtual()', 'function _selPubPrecarregarVizinhas(')
+check(!/💚|🛒/.test(viewer) && viewer.includes("'Selecionar'") && viewer.includes("'Desmarcar'"),'simple viewer action')
+check(html.includes('event.stopPropagation();_selPubLightboxTapZoom(event)') && html.includes('scale(2)'),'desktop zoom')
+const friendly=new Function('crypto',between('function _slugify(', 'function _selecaoSlugGerarDoTitulo(')+'return _gfFriendly')({getRandomValues:a=>a})
+check(friendly('Ágata Silva')==='agata-'+'a'.repeat(16),'friendly URL without surname')
 async function run(){
   const memory=new Map()
   const draft=new Function('localStorage',between('function _gfsDraft(', 'function _gfsRestoreSent(')+'return _gfsDraft')({getItem:k=>memory.get(k)??null})

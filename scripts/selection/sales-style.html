@@ -100,4 +100,23 @@
 #selpub-grid .selpub-card[data-loading]{visibility:hidden;animation:none;background:none}
 #selpub-grid .selpub-card.gfs-failed>:is(img,.check,.selpub-zoom){display:none}
 #selpub-grid .gfs-failed>button{width:100%;min-height:80px;background:#fcf6ed;color:#59162d;border:0;cursor:pointer}
+
+/* Selection viewer only. Keep the entire preview visible at rest. */
+#selpub-lightbox{padding:12px 74px max(12px,env(safe-area-inset-bottom));gap:12px}
+#selpub-lightbox-img-wrap{width:100%;height:100%;flex:1 1 0;min-height:0;max-width:none;max-height:none;overscroll-behavior:contain}
+#selpub-lightbox-img-wrap img{width:100%;height:100%;flex:none;max-width:100%;max-height:100%;object-fit:contain;border:0;border-radius:0;box-shadow:none;transform-origin:0 0}
+#selpub-lightbox .lightbox-foot{margin:0;gap:16px;flex:none;max-width:100%;justify-content:center}
+#selpub-lightbox-caption{font:400 14px var(--sans);color:#55494d;white-space:nowrap}
+#selpub-lightbox-btn{font:500 16px/1.2 var(--sans);letter-spacing:0;text-transform:none;min-height:46px;min-width:146px;padding:10px 20px;border-radius:10px;background:#59162d;border:1px solid #59162d;color:white;box-shadow:none;white-space:normal}
+#selpub-lightbox-btn[aria-pressed=true]{background:#e6f6ee;color:#08563b;border-color:#21805d}
+#selpub-lightbox-btn:focus-visible{outline:3px solid #a68442;outline-offset:3px}
+#selpub-lightbox button.lightbox-nav,#selpub-lightbox button.lightbox-close{z-index:2}
+@media(max-width:760px),(max-height:480px){
+ #selpub-lightbox{padding:6px 4px max(10px,env(safe-area-inset-bottom));gap:8px}
+ #selpub-lightbox .lightbox-foot{gap:9px}
+ #selpub-lightbox-btn{font-size:15px;padding:9px 12px;min-width:120px}
+ #selpub-lightbox .lightbox-nav.prev{left:5px}
+ #selpub-lightbox .lightbox-nav.next{right:5px}
+ #selpub-lightbox .lightbox-close{right:8px;top:8px}
+}
 </style>
