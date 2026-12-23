@@ -66,18 +66,24 @@ function patchSelectionSales(html) {
   html=html.split(columns).join(columns+', preco_pacote_completo, desconto_por_volume')
   swap('>Pedido do cliente</h3>',">Pedido do cliente${pedido.pacote_completo?' · Pacote completo':''}</h3>")
   swap("${g.expira_em ? ' · expira ' + fmtData(g.expira_em) : ''}", "${g.desconto_por_volume?' · Desconto por quantidade':''}${g.expira_em?' · expira '+fmtData(_gfsDate(g.expira_em)):''}</div><div class=\"meta\" style=\"margin-bottom:12px;\">${g.preco_pacote_completo?'Pacote completo · '+fmtBRL(g.preco_pacote_completo):'Pacote completo desativado'}")
-  swap("    fmtBRL(precoBase) + ' por foto'", `    fmtBRL(precoBase) + ' por foto'
-  if(titulo && g.desconto_por_volume && faixas?.length>1) {
-    const f=faixas.find(f=>f.ate==null||extras<=f.ate)
-    titulo.textContent='Extras · '+fmtBRL(f?.preco??precoBase)+' cada'
-    if(extras<=faixas[0].ate) titulo.textContent+=' · '+(Number(faixas[0].ate)+1)+' ou mais por '+fmtBRL(faixas[1].preco)+' cada'
-  }`)
-  swap("    const total = _selPubCalcularTotal(faixas, g.preco_extra, extras)", "    const total = _gfsTotal(_selPub.dados,_selPub.selecionados.size)")
+  span("  sticky.style.display = 'flex'\n  const banner = d.pedido", 'function _fotosFiltradasAtual()',
+    "  sticky.style.display = d.fotos.length ? 'flex' : 'none'\n"+
+    "  sticky.classList.add('gfs-selecting')\n"+
+    "  conteudo.innerHTML = _gfsSelectionHeader(d)+'<div class=\"selpub-grid\" id=\"selpub-grid\"></div>'\n"+
+    "  _selPubRenderGrid()\n  _selPubAtualizarContador()\n}")
+  span('function _selPubRenderRegua(extras) {','function _selPubAbrirLightbox(idx) {',part('selection-guide.js'))
+  swap("  const btnEl = document.getElementById('selpub-btn-finalizar')",
+    "  const btnEl = document.getElementById('selpub-btn-finalizar')\n  sticky.classList.remove('gfs-selecting')\n  btnEl.disabled=false")
+  swap('<div class="selpub-sticky-resumo" id="selpub-sticky-resumo">','<div class="selpub-sticky-resumo" id="selpub-sticky-resumo" role="status" aria-atomic="true">')
+  swap("  if (!fotos.length) { grid.innerHTML = '<div class=\"empty\">Nada com esse filtro.</div>'; return }",
+    "  if (!fotos.length) {\n    const message=_selPubFiltro==='selecionadas'?'Você ainda não escolheu fotos.':'Você já escolheu todas as fotos.'\n    grid.innerHTML='<div class=\"gfs-empty\">'+message+' <button type=\"button\" onclick=\"_selPubFiltrar(\\'todas\\')\">Ver todas</button></div>'\n    return\n  }")
+  swap('function _selPubFiltrar(f) { _selPubFiltro = f; _renderSelPub() }',
+    "function _selPubFiltrar(f) {\n  _selPubFiltro=f\n  _renderSelPub()\n  document.getElementById('gfs-n-'+f)?.parentElement?.focus({preventScroll:true})\n}")
+  swap("function _selPubToggle(fotoId) {", "function _selPubToggle(fotoId) {\n  if(['pago','liberado'].includes(_selPub.dados?.pedido?.status)) return")
   span('<div class="modal-overlay" id="modal-selecao-confirmar">','<!-- visualizador de foto ampliada -->',part('confirm.html'))
   span('function _selPubAbrirConfirmar() {','let _selPubBastidoresLiberados = []',part('pricing.js')+'\n\n'+part('payment.js'))
   span('.selpub-pix-box{','.selpub-pix-box .chave{','')
   swap('.selpub-pix-box .chave{font-family:monospace;font-size:13.5px;color:#0d7a5f;word-break:break-all;}','')
-  swap("  const total = _selPubCalcularTotal(g.faixas_preco, g.preco_extra, extras)", "  const total = _gfsTotal(_selPub.dados,n)")
   for(const name of ['nAtual','nDepois']) {
     swap('_selPubCalcularTotal(g.faixas_preco, g.preco_extra, Math.max(0, '+name+' - g.qtd_incluida))', '_gfsTotal(d,'+name+')')
   }

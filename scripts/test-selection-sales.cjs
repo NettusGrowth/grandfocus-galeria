@@ -30,11 +30,49 @@ const fakeApi=async(action,token,pass,params)=>{
 }
 const client=new Function('_selPub','document','_selecaoPublicaFetch','window',
   'const location={href:"https://example.invalid/"},toast=()=>{},esc=String,fmtBRL=v=>"R$ "+v,abrirModal=()=>{},fecharModal=()=>{},_renderSelPub=()=>{};\n'+
-  between('function _selPubCalcularTotal(', 'function _selPubRenderRegua(')+
+  between('function _selPubCalcularTotal(', 'function _gfsGuide(')+
   between('function _gfsNormal(', 'let _selPubBastidoresLiberados = []')+
   'return {normal:_gfsNormal,total:_gfsTotal,offer:_gfsOffer,choice:_gfsChoice,open:_selPubAbrirConfirmar,choose:_gfsCheckout,quote:()=>_gfsQuote,close:_gfsClose}'
 )(pub,doc,fakeApi,{open(){return tab={location:{},close(){this.closed=true}}}})
 async function run(){
+  const state={dados:{...d,pedido:{status:'enviado',foto_ids:photos.map(f=>f.id)}},selecionados:selected(20)}
+  const controls=new Function('_selPub','document',
+    'const esc=String,fmtBRL=n=>"R$ "+n.toFixed(2).replace(".",","), _selPubFiltro="todas";\n'+
+    'function _selPubSalvarLocal(){} function _selPubRenderGrid(){} \n'+
+    between('function _selPubToggle(fotoId)', 'function _selPubSalvarLocal()')+
+    between('function _selPubCalcularTotal(', 'function _selPubAbrirLightbox(')+
+    between('function _gfsNormal(', 'let _selPubBastidoresLiberados = []')+
+    'return {update:_selPubAtualizarContador,toggle:_selPubToggle,header:_gfsSelectionHeader,guide:_gfsGuide}'
+  )(state,{getElementById:id=>id.startsWith('selpub-card-')?null:node(id)})
+  const summary=node('selpub-sticky-resumo'), next=node('selpub-btn-finalizar')
+  const checkState=(n,detail)=>{
+    check(node('gfs-n-todas').textContent==='20' && node('gfs-n-selecionadas').textContent===String(n) &&
+      node('gfs-n-pendentes').textContent===String(20-n),'live counters '+n)
+    check(summary.innerHTML.includes(detail) && next.disabled===(n===0),'footer '+n+' '+summary.innerHTML)
+  }
+  check(controls.header(state.dados).includes('Escolha até 10 fotos sem custo extra'),'included visible')
+  check(controls.guide(gallery,20).includes('2 ou mais por R$ 25 cada'),'volume info')
+  check(controls.guide({...gallery,desconto_por_volume:false},20).includes('Da 2ª em diante'),'marginal info')
+  check(!controls.guide(gallery,8).includes('R$'),'no extras when all included')
+  controls.update()
+  checkState(20,'Pacote completo · R$ 147,00')
+  for(let i=19;i>=0;--i) controls.toggle('f'+i)
+  checkState(0,'Nenhuma foto escolhida')
+  check(node('gfs-order-state').textContent.includes('ainda não enviadas'),'pending edit')
+  for(let i=0;i<20;++i) {
+    controls.toggle('f'+i)
+    if(i<=9) checkState(i+1,'Sem custo extra')
+    if(i===10) checkState(11,'1 extra · R$ 35,00')
+    if(i===11) checkState(12,'2 extras · R$ 50,00')
+    if(i===12) checkState(13,'3 extras · R$ 75,00')
+  }
+  checkState(20,'Pacote completo · R$ 147,00')
+  check(node('gfs-order-state').textContent.includes('Seleção enviada'),'matches submitted order')
+  state.dados.pedido.status='pago'
+  controls.toggle('f0')
+  controls.update()
+  check(next.disabled && state.selecionados.size===20,'paid order locked')
+  check(html.includes('btnEl.disabled=false') && html.includes("btnEl.onclick = () => _selPubBaixarTodas('fotos')"),'released downloads stay enabled')
   check(client.normal({...gallery,desconto_por_volume:false},12)===60,'legacy tiers')
   check(client.normal({...gallery,faixas_preco:null},12)===70,'flat')
   for(const [count,amount] of [[1,0],[10,0],[11,35],[12,50],[13,75],[19,225],[20,147]])

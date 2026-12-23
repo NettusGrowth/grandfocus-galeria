@@ -1,0 +1,84 @@
+function _gfsGuide(g, size) {
+  const included=Number(g.qtd_incluida)||0
+  if(!size) return ''
+  const max=Math.min(size,included)
+  const fees=g.faixas_preco?.length ? g.faixas_preco : [{ate:null,preco:g.preco_extra}]
+  const label=included ? 'extra' : 'foto'
+  const price=v=>fmtBRL(v).replace(/,00$/,'')
+  const title=max===size
+    ? (size===1?'Esta foto está incluída':'Todas as fotos estão incluídas')
+    : max ? 'Escolha até '+_gfsCount(max)+' sem custo extra' : 'Escolha suas fotos'
+  const details=[]
+  if(max<size) {
+    let from=1
+    for(const f of fees) {
+      if(from>size-max) break
+      const end=f.ate==null ? Infinity : Number(f.ate)
+      const amount=price(f.preco)
+      let rule
+      if(fees.length===1) rule=amount+' por foto'+(included?' extra':'')
+      else if(g.desconto_por_volume) {
+        const range=end===from ? from : end===Infinity ? from+' ou mais' : from+' a '+end
+        rule=range+(from===1?' '+label+(end===1?'':'s'):'')+' por '+amount+(end===1?'':' cada')
+      } else {
+        const range=end===from ? from+'ª' : end===Infinity ? 'Da '+from+'ª em diante' : from+'ª à '+end+'ª'
+        rule=range+(end===Infinity?'':' '+label)+' por '+amount+(end===from?'':' cada')
+      }
+      details.push(rule)
+      from=end+1
+    }
+  }
+  return `<div class="gfs-guide"><strong>${title}</strong>${details.length?'<div>'+details.join(' <span>·</span> ')+'</div>':''}</div>`
+}
+function _gfsSelectionHeader(d) {
+  const g=d.galeria
+  const deadline=g.expira_em ? new Date(g.expira_em).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'}) : ''
+  const name=g.cliente_nome && g.cliente_nome!==g.titulo ? esc(g.cliente_nome) : ''
+  return `<div class="gfs-heading">
+    <div><h2>${esc(g.titulo)}</h2>${name?'<div class="gfs-client">'+name+'</div>':''}</div>
+    ${deadline?'<div class="gfs-date">Escolha até '+deadline+'</div>':''}
+  </div>
+  ${_gfsGuide(g,d.fotos.length)}
+  <div class="gfs-controls">
+    <div class="gfs-filters-public" role="group" aria-label="Mostrar fotos">
+      ${[['todas','Todas'],['selecionadas','Escolhidas'],['pendentes','Não escolhidas']].map(([key,label])=>
+        `<button type="button" aria-pressed="${_selPubFiltro===key}" onclick="_selPubFiltrar('${key}')">${label} <span id="gfs-n-${key}"></span></button>`
+      ).join('')}
+    </div>
+    <div id="gfs-order-state"></div>
+  </div>`
+}
+function _gfsOrderState(d,selected) {
+  const p=d.pedido
+  if(!p || p.status==='cancelado' || p.status==='rascunho') return ''
+  if(p.status==='pago') return 'Pagamento confirmado. Aguarde a liberação.'
+  const ids=p.foto_ids||[]
+  const unchanged=ids.length===selected.size && ids.every(id=>selected.has(id))
+  return unchanged?'Seleção enviada. Você ainda pode editar.':'Alterações ainda não enviadas.'
+}
+function _selPubAtualizarContador() {
+  const d=_selPub.dados, selected=_selPub.selecionados
+  const n=selected.size, size=d.fotos.length
+  const included=Number(d.galeria.qtd_incluida)||0
+  const extras=Math.max(0,n-included)
+  const total=_gfsTotal(d,n)
+  const full=n===size && !!_gfsOffer(d)
+  const paid=d.pedido?.status==='pago'
+  // Update the filters and footer together, without reloading the photo grid.
+  for(const [key,value] of [['todas',size],['selecionadas',n],['pendentes',Math.max(0,size-n)]]) {
+    document.getElementById('gfs-n-'+key).textContent=String(value)
+  }
+  document.getElementById('gfs-order-state').textContent=_gfsOrderState(d,selected)
+  const summary=document.getElementById('selpub-sticky-resumo')
+  const heading=n ? _gfsCount(n)+(n===1?' escolhida':' escolhidas') : 'Nenhuma foto escolhida'
+  let sub=n?'Sem custo extra':'Toque nas fotos para escolher'
+  if(total>0) {
+    const what=full?'Pacote completo':included ? extras+(extras===1?' extra':' extras') : 'Total'
+    sub=what+' · '+fmtBRL(total)
+  }
+  if(paid) sub='Pagamento confirmado'
+  summary.innerHTML=`<strong>${heading}</strong><span>${sub}</span>`
+  const btn=document.getElementById('selpub-btn-finalizar')
+  btn.disabled=!n || paid
+  btn.textContent=paid?'Pago':'Avançar →'
+}
