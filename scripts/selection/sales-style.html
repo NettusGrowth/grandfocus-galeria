@@ -71,7 +71,8 @@
 .gfs-empty button{margin:6px}
 #selpub-grid{padding-bottom:calc(75px + env(safe-area-inset-bottom))}
 #selpub-grid .selpub-card{border-radius:10px}
-#selpub-grid .selpub-card.on{border-color:var(--gf-verde-vivo);box-shadow:0 3px 8px #10b98133;transform:none}
+#selpub-grid .selpub-card.on{border-color:var(--gf-verde-vivo);box-shadow:0 10px 24px -8px rgba(16,185,129,.45);transform:translateY(-2px);}
+@media(prefers-reduced-motion:reduce){#selpub-grid .selpub-card.on{transform:none}#selpub-grid .selpub-card{transition:none}}
 #selpub-grid .selpub-card .check{border:2px solid white;background:rgba(0,0,0,.28)}
 #selpub-grid .selpub-card.on .check{background:var(--gf-verde-vivo)}
 #selpub-grid .selpub-zoom svg{position:relative;z-index:1}
